@@ -17,10 +17,10 @@
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
     <!-- Identidad (HU-014 SUP-1): unico paquete nuevo del Pase A. UserManager, stores y hasher
          sin SignInManager (HTTP). Su espacio de nombres es Microsoft.AspNetCore.Identity. -->
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.15" />
     <!-- Data Protection (HU-014 B2): IXmlRepository del anillo de claves en PostgreSQL.
          El tipo vive en el paquete principal, no en Abstractions (verificado contra .NET 10). -->
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.15" />
     <!-- API -->
     <PackageVersion Include="Asp.Versioning.Mvc" Version="8.1.1" />
     <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="8.1.1" />
@@ -43,7 +43,7 @@
     <!-- Accesibilidad en navegador (HU-037 Pase B; SUP-1): unicos paquetes nuevos del Pase B.
          Microsoft.Playwright fija el driver y el script playwright.ps1; la version del navegador
          instalado debe corresponder a esta version (ver runbook docs/runbooks/diseno.md). -->
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
     <!-- Saneamiento de HTML legal (HU-044 Pase B; SUP-3). Fijado en 9.2.1039 (CVE-2026-25543). -->
     <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
