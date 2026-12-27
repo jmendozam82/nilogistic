@@ -20,7 +20,7 @@ public sealed class RepositorioLimiteIp(NilogisticDbContext contexto) : IReposit
     {
         var inicioVentana = ahoraUtc - ventana;
 
-        return await contexto.Set<LimiteIp>()
+        var filas = await contexto.Set<LimiteIp>()
             .FromSqlInterpolated($"""
                 insert into identidad.limite_ip
                     (ip_grupo, ventana_inicio_utc, fallidos, desafio_requerido, bloqueo_hasta_utc)
@@ -46,7 +46,9 @@ public sealed class RepositorioLimiteIp(NilogisticDbContext contexto) : IReposit
                 returning *
                 """)
             .AsNoTracking()
-            .FirstAsync(cancelacion);
+            .ToListAsync(cancelacion);
+
+        return filas[0];
     }
 
     public async Task<bool> AplicarEstadoAsync(

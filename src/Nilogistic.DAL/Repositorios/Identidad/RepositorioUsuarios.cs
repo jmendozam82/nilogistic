@@ -56,7 +56,7 @@ public sealed class RepositorioUsuarios(NilogisticDbContext contexto)
         return true;
     }
 
-    public Task<Usuario?> IncrementarIntentoFallidoAsync(
+    public async Task<Usuario?> IncrementarIntentoFallidoAsync(
         Guid usuarioId,
         DateTime ahoraUtc,
         TimeSpan ventana,
@@ -64,7 +64,7 @@ public sealed class RepositorioUsuarios(NilogisticDbContext contexto)
     {
         var inicioVentana = ahoraUtc - ventana;
 
-        return Contexto.Set<Usuario>()
+        var filas = await Contexto.Set<Usuario>()
             .FromSqlInterpolated($"""
                 update identidad.usuarios
                 set intentos_fallidos = case
@@ -90,7 +90,9 @@ public sealed class RepositorioUsuarios(NilogisticDbContext contexto)
                 returning *
                 """)
             .AsNoTracking()
-            .FirstOrDefaultAsync(cancelacion);
+            .ToListAsync(cancelacion);
+
+        return filas.Count > 0 ? filas[0] : null;
     }
 
     public async Task<bool> FijarBloqueoAsync(
