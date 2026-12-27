@@ -179,14 +179,14 @@ public class BloqueoAccesoBaseDatosTests(PostgresFixture bd)
             leido.IntentosFallidos.Should().Be(5);
             leido.IntentosVentanaInicioUtc.Should().Be(Ahora);
 
-            (await repositorio.RegistrarUltimoAccesoAsync(usuario.Id, Ahora.AddMinutes(20), Asiento("login_exitoso", usuario.Id)))
+            (await repositorio.RegistrarUltimoAccesoAsync(usuario.Id, Ahora.AddMinutes(10), Asiento("login_exitoso", usuario.Id)))
                 .Should().BeTrue();
             var reiniciado = await repositorio.ObtenerAsync(usuario.Id);
             reiniciado!.IntentosFallidos.Should().Be(0);
             reiniciado.IntentosVentanaInicioUtc.Should().BeNull();
             reiniciado.BloqueoFinUtc.Should().Be(fin, "el bloqueo vigente solo lo levanta el desbloqueo manual");
 
-            (await repositorio.DesbloquearAsync(usuario.Id, Ahora.AddMinutes(21), Asiento("cuenta_desbloqueada", usuario.Id)))
+            (await repositorio.DesbloquearAsync(usuario.Id, Ahora.AddMinutes(11), Asiento("cuenta_desbloqueada", usuario.Id)))
                 .Should().BeTrue();
             (await repositorio.ObtenerAsync(usuario.Id))!.BloqueoFinUtc.Should().BeNull();
         }
