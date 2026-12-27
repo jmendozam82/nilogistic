@@ -13,7 +13,10 @@ namespace Nilogistic.Utility.Configuracion;
 public static class GuardiaCertificadoProteccion
 {
     /// <summary>Carga y valida el PFX. Lanza <see cref="InvalidOperationException"/> con el motivo claro.</summary>
-    public static X509Certificate2 Cargar(string rutaPfx, string variableContrasena)
+    public static X509Certificate2 Cargar(
+        string rutaPfx,
+        string variableContrasena,
+        DateTimeOffset? ahoraUtc = null)
     {
         if (string.IsNullOrWhiteSpace(rutaPfx))
         {
@@ -57,7 +60,7 @@ public static class GuardiaCertificadoProteccion
             }
         }
 
-        if (DateTimeOffset.UtcNow >= certificado.NotAfter)
+        if ((ahoraUtc ?? DateTimeOffset.UtcNow) >= certificado.NotAfter)
         {
             var sujeto = certificado.Subject;
             certificado.Dispose();
