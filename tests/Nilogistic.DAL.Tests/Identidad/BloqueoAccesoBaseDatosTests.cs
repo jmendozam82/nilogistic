@@ -112,10 +112,10 @@ public class BloqueoAccesoBaseDatosTests(PostgresFixture bd)
         segundo.Fallidos.Should().Be(2);
 
         var simultaneos = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
-            Task.Run(() =>
+            Task.Run(async () =>
             {
-                using var ctx = CrearContexto(cadena);
-                return new RepositorioLimiteIp(ctx)
+                await using var ctx = CrearContexto(cadena);
+                return await new RepositorioLimiteIp(ctx)
                     .RegistrarFalloAsync(Grupo, Ahora.AddMinutes(2), TimeSpan.FromMinutes(15));
             })));
         simultaneos.Select(f => f.Fallidos).Should().BeEquivalentTo(Enumerable.Range(3, 8));
@@ -160,10 +160,10 @@ public class BloqueoAccesoBaseDatosTests(PostgresFixture bd)
         }
 
         var simultaneos = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>
-            Task.Run(() =>
+            Task.Run(async () =>
             {
-                using var ctx = CrearContexto(cadena);
-                return new RepositorioUsuarios(ctx)
+                await using var ctx = CrearContexto(cadena);
+                return await new RepositorioUsuarios(ctx)
                     .IncrementarIntentoFallidoAsync(usuario.Id, Ahora, TimeSpan.FromMinutes(15));
             })));
         simultaneos.Count(u => u is not null).Should().Be(5);

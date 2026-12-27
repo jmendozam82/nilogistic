@@ -89,6 +89,7 @@ public sealed class RepositorioUsuarios(NilogisticDbContext contexto)
                   and (bloqueo_fin_utc is null or bloqueo_fin_utc <= {ahoraUtc})
                 returning *
                 """)
+            .IgnoreQueryFilters([ConfiguracionEntidadBase.NombreFiltroSoftDelete])
             .AsNoTracking()
             .ToListAsync(cancelacion);
 

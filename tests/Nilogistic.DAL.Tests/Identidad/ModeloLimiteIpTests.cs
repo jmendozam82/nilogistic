@@ -2,6 +2,7 @@ using System.Net;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Nilogistic.DAL.Contexto;
+using Nilogistic.DAL.Mapeos;
 using Nilogistic.Entity.Identidad;
 
 namespace Nilogistic.DAL.Tests.Identidad;
@@ -23,5 +24,12 @@ public class ModeloLimiteIpTests
         propiedad.Should().NotBeNull();
         propiedad!.GetColumnType().Should().Be("cidr");
         propiedad.GetValueConverter()!.ProviderClrType.Should().Be(typeof(IPNetwork));
+
+        var sql = contexto.Set<Usuario>()
+            .FromSqlInterpolated($"update identidad.usuarios set intentos_fallidos = 1 returning *")
+            .IgnoreQueryFilters([ConfiguracionEntidadBase.NombreFiltroSoftDelete])
+            .AsNoTracking()
+            .ToQueryString();
+        sql.Should().StartWith("update identidad.usuarios");
     }
 }
