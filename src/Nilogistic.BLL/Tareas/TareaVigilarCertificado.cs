@@ -51,11 +51,12 @@ public sealed class TareaVigilarCertificado(
 
         try
         {
+            var ahora = reloj.AhoraUtc;
             using var certificado = GuardiaCertificadoProteccion.Cargar(
                 opcionesCertificado.RutaPfx,
-                opcionesCertificado.VariableContrasena);
+                opcionesCertificado.VariableContrasena,
+                new DateTimeOffset(DateTime.SpecifyKind(ahora, DateTimeKind.Utc)));
 
-            var ahora = reloj.AhoraUtc;
             var venceUtc = DateTime.SpecifyKind(certificado.NotAfter, DateTimeKind.Utc);
             var diasRestantes = (int)Math.Ceiling((venceUtc - ahora).TotalDays);
 

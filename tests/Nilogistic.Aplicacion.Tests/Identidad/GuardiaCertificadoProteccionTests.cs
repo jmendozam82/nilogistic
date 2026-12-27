@@ -115,4 +115,26 @@ public class GuardiaCertificadoProteccionTests
             Environment.SetEnvironmentVariable("VAR_DP_PRUEBA", null);
         }
     }
+
+    [Fact]
+    public void Evalua_vencimiento_contra_reloj_inyectado()
+    {
+        using var certificado = CertificadoDePrueba.CrearVigente();
+        var ruta = CertificadoDePrueba.EscribirPfx(certificado, CertificadoDePrueba.Contrasena);
+        Environment.SetEnvironmentVariable("VAR_DP_PRUEBA", CertificadoDePrueba.Contrasena);
+        try
+        {
+            var despuesDeVencer = certificado.NotAfter.ToUniversalTime().AddDays(1);
+            var cargarVencido = () => GuardiaCertificadoProteccion.Cargar(
+                ruta,
+                "VAR_DP_PRUEBA",
+                new DateTimeOffset(despuesDeVencer, TimeSpan.Zero));
+            cargarVencido.Should().Throw<InvalidOperationException>()
+                .WithMessage("*vencido*rota*");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("VAR_DP_PRUEBA", null);
+        }
+    }
 }
