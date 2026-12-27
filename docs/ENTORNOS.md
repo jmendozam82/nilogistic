@@ -10,7 +10,10 @@
 | `Seguridad__IndexacionHabilitada` | Render | Solo surte efecto en Production; la enciende el corte DNS (HU-031) |
 | `Seguridad__Csp__Modo` | Render | `Reporte` en Staging mientras se afina; `Aplicar` por defecto |
 | `Proxy__ConfiarEnCualquierProxy` | Render Staging | Solo durante el spike; en Production el arranque falla si está activa |
-| `Proxy__Redes` | Render | CIDR de confianza (HU-013, S4) |
+| `Proxy__LimiteReenvio` | Render | Saltos de proxy a pelar en `X-Forwarded-For` (`3` en Render: Cloudflare + 2 nodos internos, D-166) |
+| `Proxy__Redes` | Render | CIDR de confianza (Cloudflare + red interna de Render en Production, D-166) |
+| `Turnstile__SiteKey` | Render | Clave pública del widget Cloudflare Turnstile (HU-013, D-166) |
+| `Turnstile__SecretKey` | Render (secret) | Clave secreta de verificación Cloudflare Turnstile; nunca versionada (HU-013, D-166) |
 | `Resend__ApiKey` | Render (secret) | Clave del proveedor de correo (HU-010); nunca versionada |
 | `Resend__UrlBase` | Render | Por defecto `https://api.resend.com` |
 | `RENDER_GIT_COMMIT` | Render | Define Render con el SHA del commit desplegado; se expone en `/api/v1/estado` (D-18); no se configura a mano |

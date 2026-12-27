@@ -39,6 +39,9 @@ idénticos a `render.yaml`** (la especificación de referencia; si uno cambia, c
 | `Seguridad__Csp__Modo` | `Reporte` |
 | `Seguridad__IndexacionHabilitada` | `false` |
 | `Proxy__ConfiarEnCualquierProxy` | `true` (solo Staging, durante el spike SPK-01) |
+| `Proxy__LimiteReenvio` | `3` (verificado en Staging: Cloudflare + 2 nodos internos de Render, D-166) |
+| `Turnstile__SiteKey` | clave pública del widget Turnstile en Cloudflare (HU-013, D-166) |
+| `Turnstile__SecretKey` | secreto de verificación Turnstile (cargar en el panel, nunca en el repo; D-166) |
 | `Resend__ApiKey` | secreto (se añadió a `render.yaml` con HU-010): cargar en el panel del servicio |
 
 ## Flujo de despliegue

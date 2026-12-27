@@ -49,3 +49,7 @@ Claude redactó la ficha `docs/tareas/HU-018.md` (v0.1) y la spec `wiki/sdd/spec
 ## [2026-11-26] approve HU-018 ficha
 
 Jorge aprobó SUP-1 a SUP-10: ficha `docs/tareas/HU-018.md` a v1.0 y spec `wiki/sdd/specs/HU-018.md` a aprobada. Registrada la decisión D-165 en `ESTADO_PROYECTO.md`.
+
+## [2026-12-27] close HU-018
+
+HU-018 cerrada en `develop` (PR #105, `f300e5a`, CI y Staging en verde run `52173814551`; PR #106 previo `54eea2f`). Verificada §12 en Staging por Jorge y registrada D-166 (`Proxy__LimiteReenvio = 3` y `Turnstile__SiteKey`/`Turnstile__SecretKey`).
