@@ -41,6 +41,8 @@ public sealed class Usuario : EntidadBase
 
     public int IntentosFallidos { get; set; }
 
+    public DateTime? IntentosVentanaInicioUtc { get; set; }
+
     /// <summary>Momento de activación de la cuenta; nulo hasta activar (E3).</summary>
     public DateTime? CuentaActivadaUtc { get; set; }
 

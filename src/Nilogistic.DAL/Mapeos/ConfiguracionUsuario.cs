@@ -25,6 +25,7 @@ public sealed class ConfiguracionUsuario : IEntityTypeConfiguration<Usuario>
         entidad.Property(usuario => usuario.BloqueoFinUtc).HasColumnName("bloqueo_fin_utc").HasColumnType("timestamptz");
         entidad.Property(usuario => usuario.BloqueoHabilitado).HasColumnName("bloqueo_habilitado").IsRequired();
         entidad.Property(usuario => usuario.IntentosFallidos).HasColumnName("intentos_fallidos").IsRequired();
+        entidad.Property(usuario => usuario.IntentosVentanaInicioUtc).HasColumnName("intentos_ventana_inicio_utc").HasColumnType("timestamptz");
         entidad.Property(usuario => usuario.CuentaActivadaUtc).HasColumnName("cuenta_activada_utc").HasColumnType("timestamptz");
         entidad.Property(usuario => usuario.TipoCuenta).HasColumnName("tipo_cuenta").IsRequired();
         entidad.Property(usuario => usuario.UltimoAccesoUtc).HasColumnName("ultimo_acceso_utc").HasColumnType("timestamptz");

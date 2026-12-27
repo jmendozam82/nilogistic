@@ -64,6 +64,7 @@ public static class PersistenciaExtensions
         // Identidad (HU-014 A3, SUP-1): repositorio, hasher de contrasenas y almacen de Identity.
         // El almacen se registra una sola vez y sirve a sus cuatro interfaces de Identity.
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
+        servicios.AddScoped<IRepositorioLimiteIp, RepositorioLimiteIp>();
         servicios.AddScoped<IHasherContrasenas, HasherContrasenas>();
         servicios.AddScoped<AlmacenUsuariosIdentity>();
         servicios.AddScoped<IUserStore<Usuario>>(p => p.GetRequiredService<AlmacenUsuariosIdentity>());

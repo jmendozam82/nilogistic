@@ -37,4 +37,56 @@ public static class ClienteIp
 
         return ip.ToString();
     }
+
+    public static IPAddress? GrupoRed(IPAddress? ip)
+    {
+        if (ip is null)
+        {
+            return null;
+        }
+
+        if (ip.IsIPv4MappedToIPv6)
+        {
+            ip = ip.MapToIPv4();
+        }
+
+        if (ip.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return ip;
+        }
+
+        var bytes = ip.GetAddressBytes();
+        if (bytes.Length != 16)
+        {
+            return ip;
+        }
+
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes);
+    }
+
+    public static string GrupoCidr(IPAddress? ip)
+    {
+        if (ip is null)
+        {
+            return "255.255.255.255/32";
+        }
+
+        if (ip.IsIPv4MappedToIPv6)
+        {
+            ip = ip.MapToIPv4();
+        }
+
+        if (ip.AddressFamily == AddressFamily.InterNetwork)
+        {
+            return ip + "/32";
+        }
+
+        if (ip.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            return GrupoRed(ip) + "/64";
+        }
+
+        return "255.255.255.255/32";
+    }
 }

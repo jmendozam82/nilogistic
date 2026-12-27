@@ -86,6 +86,7 @@ public static class Dependencias
 
         // Inicio de sesion (HU-014 Pase A): CV-01, auditoria login_exitoso/login_fallido y punto
         // de enganche de HU-018. Sin SignInManager (HTTP en BLL, prohibido).
+        servicios.AddScoped<IServicioBloqueoAcceso, ServicioBloqueoAcceso>();
         servicios.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
 
         // Respaldo y restauracion del anillo de claves (HU-014 Pase B): solo filas ya cifradas;
