@@ -156,3 +156,4 @@ supabase/.temp/
 .opencode/commands/specify.md
 .opencode/commands/tasks.md
 .opencode/commands/verify.md
+.claude/commands/rsc-ship.md
