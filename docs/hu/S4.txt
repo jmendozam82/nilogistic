@@ -24,3 +24,12 @@ HU-014 E7
 HU-014 E9
 HU-014 E10
 # HU-014 E9: la tarea vigilar_certificado, a 60 y 30 dias del vencimiento, avisa a alertas_tecnicas con la plantilla aviso_vencimiento_certificado y deja asiento, un solo aviso por umbral y certificado (E10 de la cola lo garantiza). E10: la rotación crea la clave nueva protegida con el certificado nuevo, las sesiones emitidas con el anterior siguen validas y el anterior solo se retira después.
+# HU-018: bloqueo temporal por cuenta e IP (ficha v1.0 aprobada, D-165).
+HU-018 E1
+HU-018 E2
+HU-018 E3
+HU-018 E4
+HU-018 E5
+HU-018 E6
+HU-018 E7
+# HU-018 E1: cinco fallos de una cuenta en 15 minutos la bloquean 15 minutos, auditan cuenta_bloqueada y encolan cuenta_bloqueada con idempotencia; el exito reinicia el contador en la misma transaccion. E2: bloqueada rechaza incluso la contrasena correcta con el mismo mensaje generico y tiempo comparable (CV-01), sin evaluar el hash ni emitir cookie. E3: la IP a 10 fallos exige Turnstile antes de evaluar credenciales y a 20 se bloquea 15 minutos sin extender un bloqueo vigente. E4: correo inexistente, cuenta inactiva o sin activar solo cuentan contra la IP y son indistinguibles del fallo normal. E5: un bloqueo de IP o de cuenta expira solo por tiempo; sin purga de filas (SUP-4). E6: el desbloqueo manual de la BLL limpia el bloqueo y el contador con asiento cuenta_desbloqueada (UI en HU-023). E7: IPv4 /32, IPv6 /64, IP detrás del proxy de Render y contadores atomicos en PostgreSQL; asientos sin IP completa ni secretos.

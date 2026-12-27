@@ -24,6 +24,8 @@ public class NilogisticDbContext(DbContextOptions<NilogisticDbContext> opciones)
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
+    public DbSet<LimiteIp> LimitesIp => Set<LimiteIp>();
+
     protected override void OnModelCreating(ModelBuilder constructor)
     {
         base.OnModelCreating(constructor);

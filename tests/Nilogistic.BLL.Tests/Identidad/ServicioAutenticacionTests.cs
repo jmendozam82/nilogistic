@@ -86,6 +86,11 @@ public class ServicioAutenticacionTests
                 .Setup(p => p.ObtenerEnteroAsync(ClavesParametro.ContrasenaLongitudMinima, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(12);
 
+            BloqueoAcceso = new Mock<IServicioBloqueoAcceso>();
+            BloqueoAcceso
+                .Setup(b => b.RegistrarFalloAsync(It.IsAny<DatosIntentoAccesoDto?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new EstadoOrigenDto(EstadoOrigen.Normal));
+
             Reloj = new RelojFalso();
             Hasher = new HasherQueCuenta();
             Servicio = new ServicioAutenticacion(
@@ -94,9 +99,12 @@ public class ServicioAutenticacionTests
                 Auditoria.Object,
                 new ContextoAuditoriaFalso(),
                 Parametros.Object,
+                BloqueoAcceso.Object,
                 Reloj,
                 NullLogger<ServicioAutenticacion>.Instance);
         }
+
+        public Mock<IServicioBloqueoAcceso> BloqueoAcceso { get; }
 
         public Mock<IRepositorioUsuarios> Usuarios { get; }
 
@@ -445,5 +453,57 @@ public class ServicioAutenticacionTests
             p => p.ObtenerEnteroAsync(ClavesParametro.ContrasenaLongitudMinima, It.IsAny<CancellationToken>()),
             Times.Once);
         registro.Creados.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Hu("HU-018", "E2")]
+    public async Task Contrasena_correcta_con_bloqueo_se_rechaza_y_cuenta_sin_sumar()
+    {
+        var registro = new RegistroDePruebas();
+        registro.ConUsuario(UsuarioDePrueba(bloqueoFin: Ahora.AddMinutes(10)));
+        registro.ConAccesoExitoso();
+
+        var resultado = await registro.Servicio.IniciarSesionAsync(Solicitud());
+
+        resultado.Estado.Should().Be(EstadoInicioSesion.Fallido);
+        registro.Hasher.Verificaciones.Should().Be(1,
+            "CV-01: se calcula el hash igual que en un acceso permitido");
+        registro.Usuarios.Verify(
+            r => r.RegistrarUltimoAccesoAsync(It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<RegistroAuditoria>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        registro.BloqueoAcceso.Verify(
+            b => b.RegistrarFalloAsync(
+                It.Is<DatosIntentoAccesoDto?>(d => d != null && d.UsuarioId == IdUsuario),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        registro.AsientosInmediatos.Should().ContainSingle(a => a.Accion == "login_fallido");
+    }
+
+    [Fact]
+    [Hu("HU-018", "E4")]
+    public async Task Inexistente_y_existente_son_indistinguibles_para_el_llamador()
+    {
+        var existente = new RegistroDePruebas();
+        existente.ConUsuario(UsuarioDePrueba());
+        var inexistente = new RegistroDePruebas();
+        inexistente.ConUsuario(null);
+
+        var resultadoExistente = await existente.Servicio.IniciarSesionAsync(
+            Solicitud(Correo, "clave-erronea"));
+        var resultadoInexistente = await inexistente.Servicio.IniciarSesionAsync(
+            Solicitud("no-existe@prueba.nilogistic.com", "clave-erronea"));
+
+        resultadoExistente.Should().Be(resultadoInexistente);
+        existente.Hasher.Verificaciones.Should().Be(1);
+        inexistente.Hasher.Verificaciones.Should().Be(1);
+        existente.BloqueoAcceso.Verify(
+            b => b.RegistrarFalloAsync(
+                It.Is<DatosIntentoAccesoDto?>(d => d != null && d.UsuarioId == IdUsuario),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        inexistente.BloqueoAcceso.Verify(
+            b => b.RegistrarFalloAsync(null, It.IsAny<CancellationToken>()),
+            Times.Once,
+            "un correo inexistente solo cuenta contra la IP");
     }
 }

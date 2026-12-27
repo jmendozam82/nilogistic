@@ -27,5 +27,9 @@ else if (!ViewData.ModelState.IsValid)
                autocomplete="current-password" maxlength="@Nilogistic.Aplicacion.Models.Identidad.AccesoViewModel.LongitudMaximaContrasena"
                required aria-describedby="@(ViewData.ModelState.IsValid ? null : "cuenta-error")" />
     </div>
+    @if (Model.RequiereDesafio)
+    {
+        @await Component.InvokeAsync("AntiBot")
+    }
     <button class="btn btn-primary w-100 mb-3" type="submit">Iniciar sesión</button>
 </form>

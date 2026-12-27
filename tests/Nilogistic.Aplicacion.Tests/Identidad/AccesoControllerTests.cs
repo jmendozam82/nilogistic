@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nilogistic.Aplicacion.Tests.Infraestructura;
 using Nilogistic.BLL.Interfaces;
 using Nilogistic.DTO.Identidad;
+using Nilogistic.DTO.Seguridad;
 using Nilogistic.Pruebas.Base;
 
 namespace Nilogistic.Aplicacion.Tests.Identidad;
@@ -39,6 +40,51 @@ public sealed class ServicioAutenticacionFalso : IServicioAutenticacion
         Task.FromResult(new ResultadoUsuarioDirectoDto(EstadoCreacionUsuario.Rechazado, Motivo: "no-disponible"));
 }
 
+public sealed class ServicioBloqueoAccesoFalso : IServicioBloqueoAcceso
+{
+    public EstadoOrigen Siguiente { get; set; } = EstadoOrigen.Normal;
+
+    public int Consultas { get; private set; }
+
+    public IPAddress? UltimaIp { get; private set; }
+
+    public Task<EstadoOrigenDto> ConsultarOrigenAsync(
+        IPAddress? ip,
+        CancellationToken cancelacion = default)
+    {
+        Consultas++;
+        UltimaIp = ip;
+        return Task.FromResult(new EstadoOrigenDto(Siguiente));
+    }
+
+    public Task<EstadoOrigenDto> RegistrarFalloAsync(
+        DatosIntentoAccesoDto? usuario,
+        CancellationToken cancelacion = default) =>
+        Task.FromResult(new EstadoOrigenDto(Siguiente));
+
+    public Task<bool> DesbloquearAsync(Guid usuarioId, CancellationToken cancelacion = default) =>
+        Task.FromResult(false);
+}
+
+public sealed class ServicioAntiBotFalso : IServicioAntiBot
+{
+    public EstadoAntiBot Siguiente { get; set; } = EstadoAntiBot.Valido;
+
+    public int Llamadas { get; private set; }
+
+    public string? UltimoToken { get; private set; }
+
+    public Task<ResultadoAntiBotDto> VerificarAsync(
+        string token,
+        string ipCliente,
+        CancellationToken cancelacion = default)
+    {
+        Llamadas++;
+        UltimoToken = token;
+        return Task.FromResult(new ResultadoAntiBotDto(Siguiente));
+    }
+}
+
 /// <summary>
 /// E1 a E5 del lado de la capa web (HU-014): formulario accesible con antifalsificación, cookie
 /// HttpOnly/Secure/SameSite=Lax con caducidad del resultado, mensaje genérico único (CV-01),
@@ -52,10 +98,17 @@ public class AccesoControllerTests
 
     private const string Ruta = "/cuenta/iniciar-sesion";
 
-    private static FabricaAplicacion Fabrica(ServicioAutenticacionFalso servicio) => new(servicios: s =>
+    private static FabricaAplicacion Fabrica(
+        ServicioAutenticacionFalso servicio,
+        ServicioBloqueoAccesoFalso? bloqueo = null,
+        ServicioAntiBotFalso? antiBot = null) => new(servicios: s =>
     {
         s.RemoveAll<IServicioAutenticacion>();
         s.AddScoped<IServicioAutenticacion>(_ => servicio);
+        s.RemoveAll<IServicioBloqueoAcceso>();
+        s.AddScoped<IServicioBloqueoAcceso>(_ => bloqueo ?? new ServicioBloqueoAccesoFalso());
+        s.RemoveAll<IServicioAntiBot>();
+        s.AddScoped<IServicioAntiBot>(_ => antiBot ?? new ServicioAntiBotFalso());
     });
 
     private static async Task<(HttpClient Cliente, string Token, string? Html)> ClienteConTokenAsync(
@@ -84,7 +137,8 @@ public class AccesoControllerTests
         string token,
         string correo = Correo,
         string contrasena = "clave-correcta-014",
-        string? retorno = null)
+        string? retorno = null,
+        string? tokenAntiBot = null)
     {
         var campos = new Dictionary<string, string>
         {
@@ -96,6 +150,11 @@ public class AccesoControllerTests
         if (retorno is not null)
         {
             campos["Retorno"] = retorno;
+        }
+
+        if (tokenAntiBot is not null)
+        {
+            campos["cf-turnstile-response"] = tokenAntiBot;
         }
 
         return campos;
@@ -342,5 +401,127 @@ public class AccesoControllerTests
         codigos.Should().Contain(HttpStatusCode.TooManyRequests,
             "la política login (HU-013) aplica a la acción de acceso");
         codigos.Count(c => c == HttpStatusCode.TooManyRequests).Should().Be(1);
+    }
+
+    [Fact]
+    [Hu("HU-018", "E1")]
+    public async Task Al_alcanzar_desafio_por_ip_se_muestra_widget_y_el_mensaje_no_cambia()
+    {
+        var servicio = new ServicioAutenticacionFalso
+        {
+            Siguiente = new(EstadoInicioSesion.RequiereDesafio)
+        };
+        var bloqueo = new ServicioBloqueoAccesoFalso { Siguiente = EstadoOrigen.RequiereDesafio };
+        using var fabrica = Fabrica(servicio, bloqueo);
+        var (cliente, token, _) = await ClienteConTokenAsync(fabrica);
+
+        var respuesta = await cliente.PostAsync(Ruta, new FormUrlEncodedContent(Formulario(token)));
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK, "CV-01: mismo estado 200 que un fallo normal");
+        var documento = await RespuestaHtmlAsync(cliente, respuesta);
+        documento.QuerySelector(".alert-danger")!.TextContent
+            .Should().Contain(MensajesInicioSesion.CredencialesInvalidas);
+        documento.QuerySelector(".cf-turnstile").Should().NotBeNull("se muestra el widget de desafío");
+        GalletaSesion(respuesta).Should().BeNull();
+        servicio.Llamadas.Should().Be(1);
+    }
+
+    [Fact]
+    [Hu("HU-018", "E2")]
+    public async Task Con_ip_bloqueada_no_se_evaluan_credenciales_ni_se_crea_sesion()
+    {
+        var servicio = new ServicioAutenticacionFalso
+        {
+            Siguiente = new ResultadoInicioSesionDto(
+                EstadoInicioSesion.Correcto,
+                IdUsuario,
+                Correo,
+                Nilogistic.Utility.Seguridad.NombresRol.Profesional,
+                "/cuenta",
+                TimeSpan.FromHours(12))
+        };
+        var bloqueo = new ServicioBloqueoAccesoFalso { Siguiente = EstadoOrigen.Bloqueado };
+        var antiBot = new ServicioAntiBotFalso();
+        using var fabrica = Fabrica(servicio, bloqueo, antiBot);
+        var (cliente, token, _) = await ClienteConTokenAsync(fabrica);
+
+        var respuesta = await cliente.PostAsync(Ruta, new FormUrlEncodedContent(Formulario(token)));
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        var documento = await RespuestaHtmlAsync(cliente, respuesta);
+        documento.QuerySelector(".alert-danger")!.TextContent
+            .Should().Contain(MensajesInicioSesion.CredencialesInvalidas);
+        documento.QuerySelector(".cf-turnstile").Should().BeNull();
+        GalletaSesion(respuesta).Should().BeNull();
+        servicio.Llamadas.Should().Be(0, "ni con contraseña correcta se evalúa el acceso");
+        antiBot.Llamadas.Should().Be(0);
+    }
+
+    [Fact]
+    [Hu("HU-018", "E3")]
+    public async Task Con_desafio_requerido_y_token_rechazado_no_se_llama_a_la_bll()
+    {
+        var servicio = new ServicioAutenticacionFalso();
+        var bloqueo = new ServicioBloqueoAccesoFalso { Siguiente = EstadoOrigen.RequiereDesafio };
+        var antiBot = new ServicioAntiBotFalso { Siguiente = EstadoAntiBot.Rechazado };
+        using var fabrica = Fabrica(servicio, bloqueo, antiBot);
+        var (cliente, token, _) = await ClienteConTokenAsync(fabrica);
+
+        var respuesta = await cliente.PostAsync(
+            Ruta, new FormUrlEncodedContent(Formulario(token, tokenAntiBot: "token-invalido")));
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        var documento = await RespuestaHtmlAsync(cliente, respuesta);
+        documento.QuerySelector(".alert-danger")!.TextContent
+            .Should().Contain(MensajesInicioSesion.CredencialesInvalidas);
+        documento.QuerySelector(".cf-turnstile").Should().NotBeNull();
+        servicio.Llamadas.Should().Be(0);
+        antiBot.Llamadas.Should().Be(1);
+        antiBot.UltimoToken.Should().Be("token-invalido");
+    }
+
+    [Fact]
+    [Hu("HU-018", "E6")]
+    public async Task Con_desafio_requerido_y_token_valido_se_permite_el_acceso()
+    {
+        var servicio = new ServicioAutenticacionFalso
+        {
+            Siguiente = new ResultadoInicioSesionDto(
+                EstadoInicioSesion.Correcto,
+                IdUsuario,
+                Correo,
+                Nilogistic.Utility.Seguridad.NombresRol.Profesional,
+                "/cuenta",
+                TimeSpan.FromHours(12))
+        };
+        var bloqueo = new ServicioBloqueoAccesoFalso { Siguiente = EstadoOrigen.RequiereDesafio };
+        var antiBot = new ServicioAntiBotFalso();
+        using var fabrica = Fabrica(servicio, bloqueo, antiBot);
+        var (cliente, token, _) = await ClienteConTokenAsync(fabrica);
+
+        var respuesta = await cliente.PostAsync(
+            Ruta, new FormUrlEncodedContent(Formulario(token, tokenAntiBot: "token-valido")));
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        GalletaSesion(respuesta).Should().NotBeNull();
+        servicio.Llamadas.Should().Be(1);
+        antiBot.Llamadas.Should().Be(1);
+    }
+
+    [Fact]
+    [Hu("HU-018", "E7")]
+    public async Task La_ip_real_del_proxy_se_propaga_al_servicio_de_bloqueo()
+    {
+        var bloqueo = new ServicioBloqueoAccesoFalso();
+        using var fabrica = Fabrica(new ServicioAutenticacionFalso(), bloqueo);
+        var cliente = fabrica.ClienteHttps();
+        cliente.DefaultRequestHeaders.Add(RemoteIpPruebaStartupFilter.Cabecera, "2001:db8:1234:5678:aaaa::1");
+
+        var respuesta = await cliente.GetAsync(Ruta);
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
+        bloqueo.Consultas.Should().Be(1);
+        bloqueo.UltimaIp!.ToString().Should().Be("2001:db8:1234:5678:aaaa::1",
+            "la IP reenviada por el proxy de Render llega sin perder el prefijo /64 (ADR-14)");
     }
 }

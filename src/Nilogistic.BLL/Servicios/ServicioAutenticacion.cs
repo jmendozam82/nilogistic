@@ -29,6 +29,7 @@ public sealed class ServicioAutenticacion(
     IRepositorioAuditoria auditoria,
     IContextoAuditoria contexto,
     IServicioParametros parametros,
+    IServicioBloqueoAcceso bloqueoAcceso,
     IRelojUtc reloj,
     ILogger<ServicioAutenticacion> logger) : IServicioAutenticacion
 {
@@ -53,8 +54,11 @@ public sealed class ServicioAutenticacion(
 
         if (usuario is null || !contrasenaValida || !PuedeEntrar(usuario))
         {
-            await RegistrarFalloAsync(usuario, correoNormalizado, cancelacion);
-            return new ResultadoInicioSesionDto(EstadoInicioSesion.Fallido);
+            var origen = await RegistrarFalloAsync(usuario, correoNormalizado, cancelacion);
+            return new ResultadoInicioSesionDto(
+                origen == EstadoOrigen.RequiereDesafio
+                    ? EstadoInicioSesion.RequiereDesafio
+                    : EstadoInicioSesion.Fallido);
         }
 
         if (usuario.DosFactoresHabilitado)
@@ -76,8 +80,11 @@ public sealed class ServicioAutenticacion(
         if (!anotado)
         {
             logger.LogWarning("El usuario desaparecio entre la verificacion y la anotacion del acceso.");
-            await RegistrarFalloAsync(usuario, correoNormalizado, cancelacion);
-            return new ResultadoInicioSesionDto(EstadoInicioSesion.Fallido);
+            var origen = await RegistrarFalloAsync(usuario, correoNormalizado, cancelacion);
+            return new ResultadoInicioSesionDto(
+                origen == EstadoOrigen.RequiereDesafio
+                    ? EstadoInicioSesion.RequiereDesafio
+                    : EstadoInicioSesion.Fallido);
         }
 
         return new ResultadoInicioSesionDto(
@@ -178,7 +185,7 @@ public sealed class ServicioAutenticacion(
     /// Punto de enganche de HU-018: aquí se contará el intento por cuenta e IP, se exigirá el
     /// desafío anti-bot y se bloqueará. En Pase A queda solo el asiento inmediato de seguridad.
     /// </summary>
-    private async Task RegistrarFalloAsync(
+    private async Task<EstadoOrigen> RegistrarFalloAsync(
         Usuario? usuario,
         string correoNormalizado,
         CancellationToken cancelacion)
@@ -202,6 +209,18 @@ public sealed class ServicioAutenticacion(
         };
 
         await auditoria.AgregarAsync(registro, cancelacion);
+        var datos = usuario is null
+            ? null
+            : new DatosIntentoAccesoDto(
+                usuario.Id,
+                usuario.Correo,
+                usuario.TipoCuenta,
+                usuario.Activo,
+                usuario.CuentaActivadaUtc,
+                usuario.BloqueoHabilitado,
+                usuario.BloqueoFinUtc);
+
+        return (await bloqueoAcceso.RegistrarFalloAsync(datos, cancelacion)).Estado;
     }
 
     /// <summary>Hash SHA-256 del user agent, como en HU-032: nunca el agente en claro.</summary>

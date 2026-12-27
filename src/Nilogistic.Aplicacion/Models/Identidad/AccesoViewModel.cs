@@ -26,4 +26,6 @@ public sealed class AccesoViewModel
 
     /// <summary>Se activa con credenciales válidas de una cuenta con 2FA (E5, SUP-2).</summary>
     public bool RequiereSegundoFactor { get; set; }
+
+    public bool RequiereDesafio { get; set; }
 }

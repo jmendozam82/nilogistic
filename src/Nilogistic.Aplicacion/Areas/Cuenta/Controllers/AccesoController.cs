@@ -7,6 +7,7 @@ using Nilogistic.Aplicacion.Models.Identidad;
 using Nilogistic.Aplicacion.Seguridad;
 using Nilogistic.BLL.Interfaces;
 using Nilogistic.DTO.Identidad;
+using Nilogistic.DTO.Seguridad;
 using Nilogistic.Utility.Seguridad;
 
 namespace Nilogistic.Aplicacion.Areas.Cuenta.Controllers;
@@ -20,32 +21,58 @@ namespace Nilogistic.Aplicacion.Areas.Cuenta.Controllers;
 /// internas (E4). Ruta según el mapa UX (Fase 5 C C01) y el enlace ya entregado en la navegación.
 /// </summary>
 [Area("Cuenta")]
-public sealed class AccesoController(IServicioAutenticacion autenticacion) : Controller
+public sealed class AccesoController(
+    IServicioAutenticacion autenticacion,
+    IServicioBloqueoAcceso bloqueoAcceso,
+    IServicioAntiBot antiBot) : Controller
 {
+    private const int LongitudMaximaToken = 2048;
+    private const string CampoAntiBot = "cf-turnstile-response";
+
     public const string Ruta = "/cuenta/iniciar-sesion";
 
     [HttpGet(Ruta)]
-    public IActionResult Index(string? retorno)
+    public async Task<IActionResult> Index(string? retorno, CancellationToken cancelacion)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return Redirect(AreaDelUsuario());
         }
 
-        return View(new AccesoViewModel { Retorno = retorno });
+        var origen = await bloqueoAcceso.ConsultarOrigenAsync(
+            HttpContext.Connection.RemoteIpAddress, cancelacion);
+
+        return View(new AccesoViewModel
+        {
+            Retorno = retorno,
+            RequiereDesafio = origen.Estado == EstadoOrigen.RequiereDesafio
+        });
     }
 
     [HttpPost(Ruta)]
     [EnableRateLimiting(PoliticasLimiteFrecuencia.Login)]
     public async Task<IActionResult> Entrar(AccesoViewModel modelo, CancellationToken cancelacion)
     {
-        // Validación de forma sin revelar el motivo (CV-01): el mismo mensaje genérico.
+        var origen = await bloqueoAcceso.ConsultarOrigenAsync(
+            HttpContext.Connection.RemoteIpAddress, cancelacion);
+
+        if (origen.Estado == EstadoOrigen.Bloqueado)
+        {
+            return FalloGenerico(modelo, false);
+        }
+
+        var requiereDesafio = origen.Estado == EstadoOrigen.RequiereDesafio;
+        if (requiereDesafio && !await DesafioValidoAsync(cancelacion))
+        {
+            return FalloGenerico(modelo, true);
+        }
+
         if (string.IsNullOrWhiteSpace(modelo.Correo) ||
             modelo.Correo.Length > AccesoViewModel.LongitudMaximaCorreo ||
             string.IsNullOrEmpty(modelo.Contrasena) ||
             modelo.Contrasena.Length > AccesoViewModel.LongitudMaximaContrasena)
         {
-            return FalloGenerico(modelo);
+            return FalloGenerico(modelo, requiereDesafio);
         }
 
         var resultado = await autenticacion.IniciarSesionAsync(
@@ -55,7 +82,10 @@ public sealed class AccesoController(IServicioAutenticacion autenticacion) : Con
         switch (resultado.Estado)
         {
             case EstadoInicioSesion.Fallido:
-                return FalloGenerico(modelo);
+                return FalloGenerico(modelo, requiereDesafio);
+
+            case EstadoInicioSesion.RequiereDesafio:
+                return FalloGenerico(modelo, true);
 
             case EstadoInicioSesion.RequiereSegundoFactor:
                 ModelState.Clear();
@@ -69,10 +99,33 @@ public sealed class AccesoController(IServicioAutenticacion autenticacion) : Con
         }
     }
 
-    private IActionResult FalloGenerico(AccesoViewModel modelo)
+    private async Task<bool> DesafioValidoAsync(CancellationToken cancelacion)
+    {
+        if (!Request.HasFormContentType)
+        {
+            return false;
+        }
+
+        var token = Request.Form.TryGetValue(CampoAntiBot, out var valor)
+            ? valor.ToString()
+            : string.Empty;
+
+        if (token.Length > LongitudMaximaToken)
+        {
+            return false;
+        }
+
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+        var resultado = await antiBot.VerificarAsync(token, ip, cancelacion);
+        return resultado.Estado == EstadoAntiBot.Valido;
+    }
+
+    private IActionResult FalloGenerico(AccesoViewModel modelo, bool requiereDesafio)
     {
         ModelState.Clear();
         ModelState.AddModelError(string.Empty, MensajesInicioSesion.CredencialesInvalidas);
+        modelo.RequiereDesafio = requiereDesafio;
+        modelo.Contrasena = string.Empty;
         return View("Index", modelo);
     }
 

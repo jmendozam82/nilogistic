@@ -10,7 +10,10 @@ public enum EstadoInicioSesion
     RequiereSegundoFactor,
 
     /// <summary>Cualquier fallo: mensaje genérico, sin revelar el motivo (CV-01, E2, E3).</summary>
-    Fallido
+    Fallido,
+
+    /// <summary>Fallo con el origen en desafío anti-bot; mismo mensaje genérico que <see cref="Fallido"/> (E5).</summary>
+    RequiereDesafio
 }
 
 /// <summary>
