@@ -23,6 +23,13 @@ services:
         value: Reporte
       - key: Seguridad__IndexacionHabilitada
         value: "false"
-      # Spike de proxy (S0, solo Staging). HU-013 la reemplaza por Proxy__Redes.
+      # Spike de proxy (S0, solo Staging). Verificado 3 saltos en Render (Cloudflare + 2 nodos internos, D-166).
       - key: Proxy__ConfiarEnCualquierProxy
         value: "true"
+      - key: Proxy__LimiteReenvio
+        value: "3"
+      # Claves de Cloudflare Turnstile (HU-013): SiteKey publica y SecretKey privada en el panel.
+      - key: Turnstile__SiteKey
+        sync: false
+      - key: Turnstile__SecretKey
+        sync: false
