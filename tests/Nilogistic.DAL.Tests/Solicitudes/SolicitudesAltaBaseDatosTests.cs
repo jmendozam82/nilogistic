@@ -184,7 +184,7 @@ public class SolicitudesAltaBaseDatosTests(PostgresFixture bd)
         }
 
         var total = await bd.EscalarAsync<long>(bd.CadenaAdmin(nombre),
-            "select count(*) from app.solicitudes_alta where correo = 'ana.ruiz@ejemplo.com'::extensions.citext");
+            "select count(*) from app.solicitudes_alta where lower(correo::text) = 'ana.ruiz@ejemplo.com'");
         total.Should().Be(2);
     }
 
