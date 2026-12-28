@@ -1,4 +1,5 @@
 using System.Reflection;
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -6,6 +7,7 @@ using Nilogistic.BLL.Correo;
 using Nilogistic.BLL.Interfaces;
 using Nilogistic.BLL.Parametros;
 using Nilogistic.BLL.Servicios;
+using Nilogistic.BLL.Solicitudes;
 using Nilogistic.BLL.Tareas;
 using Nilogistic.DAL.Extensiones;
 using Nilogistic.Entity.Identidad;
@@ -104,6 +106,11 @@ public static class Dependencias
         // Remitentes y destinatarios de avisos (HU-063): configuracion de correo; sin superficie HTTP (SUP-5).
         servicios.AddScoped<IServicioRemitentes, ServicioRemitentes>();
         servicios.AddScoped<IServicioDestinatariosAviso, ServicioDestinatariosAviso>();
+
+        // Catalogos y solicitudes de alta (HU-025 / FT-020): validacion FluentValidation en BLL.
+        servicios.AddValidatorsFromAssemblyContaining<ValidadorCrearSolicitudProfesional>();
+        servicios.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        servicios.AddScoped<IServicioSolicitudesAlta, ServicioSolicitudesAlta>();
         return servicios;
     }
 }

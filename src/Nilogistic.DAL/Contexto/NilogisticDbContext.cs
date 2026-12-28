@@ -3,6 +3,7 @@ using Nilogistic.DAL.Mapeos;
 using Nilogistic.Entity.Catalogos;
 using Nilogistic.Entity.Identidad;
 using Nilogistic.Entity.Planes;
+using Nilogistic.Entity.Solicitudes;
 
 namespace Nilogistic.DAL.Contexto;
 
@@ -25,6 +26,8 @@ public class NilogisticDbContext(DbContextOptions<NilogisticDbContext> opciones)
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
     public DbSet<LimiteIp> LimitesIp => Set<LimiteIp>();
+
+    public DbSet<SolicitudAlta> SolicitudesAlta => Set<SolicitudAlta>();
 
     protected override void OnModelCreating(ModelBuilder constructor)
     {

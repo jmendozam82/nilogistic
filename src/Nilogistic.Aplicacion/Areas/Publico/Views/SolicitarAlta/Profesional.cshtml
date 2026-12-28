@@ -1,0 +1,304 @@
+@using Nilogistic.Aplicacion.Areas.Publico.Controllers
+@model SolicitudProfesionalViewModel
+@{
+    ViewData["Title"] = "Solicitud de alta · Cliente-Profesional";
+    ViewData["MetaTitulo"] = "Solicitud de alta de Cliente-Profesional · Nilogistic";
+    ViewData["MetaDescripcion"] = "Envía tu solicitud para integrarte como Cliente-Profesional a la comunidad logística Nilogistic.";
+
+    string? ErrorDe(string campo)
+    {
+        if (!ViewData.ModelState.TryGetValue(campo, out var entrada) || entrada.Errors.Count == 0)
+        {
+            return null;
+        }
+        return entrada.Errors[0].ErrorMessage;
+    }
+
+    string ClaseCampo(string baseClase, string campo) =>
+        ErrorDe(campo) is not null ? $"{baseClase} is-invalid" : baseClase;
+
+    string? DescripcionCampo(string campo, string? ayudaId = null)
+    {
+        var tieneError = ErrorDe(campo) is not null;
+        if (tieneError && ayudaId is not null) return $"{ayudaId} {campo}-error";
+        if (tieneError) return $"{campo}-error";
+        return ayudaId;
+    }
+
+    var totalErrores = ViewData.ModelState.Values.Sum(v => v.Errors.Count);
+}
+
+<section class="nl-band" aria-labelledby="titulo-alta-profesional">
+    <div class="container">
+        <div class="container-narrow">
+            <p class="nl-eyebrow">Solicitud de alta · Paso único</p>
+            <h1 id="titulo-alta-profesional">Registro de Cliente-Profesional</h1>
+            <p class="nl-lead mb-4">
+                Completa tus datos para que nuestro equipo evalúe tu acceso a la comunidad Nilogistic.
+            </p>
+
+            @if (!Model.DocumentosLegalesDisponibles)
+            {
+                <div class="alert alert-warning mb-4" role="alert">
+                    El registro público no está disponible temporalmente porque los documentos legales vigentes aún no
+                    se encuentran publicados. Inténtalo más tarde o contáctanos desde <a href="/contacto">Contacto</a>.
+                </div>
+            }
+
+            <div id="resumen-errores-cliente" class="nl-error-summary mb-4 d-none" role="alert" tabindex="-1"></div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div id="resumen-errores-servidor" class="nl-error-summary mb-4" role="alert" tabindex="-1">
+                    <h2 class="h5 mb-2">
+                        @(totalErrores == 1 ? "Revisa 1 campo antes de continuar" : $"Revisa {totalErrores} campos antes de continuar")
+                    </h2>
+                    <ul class="mb-0">
+                        @foreach (var entrada in ViewData.ModelState)
+                        {
+                            foreach (var error in entrada.Value.Errors)
+                            {
+                                if (string.IsNullOrEmpty(entrada.Key))
+                                {
+                                    <li>@error.ErrorMessage</li>
+                                }
+                                else
+                                {
+                                    <li><a href="#@entrada.Key">@error.ErrorMessage</a></li>
+                                }
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form id="form-solicitud-profesional"
+                  method="post"
+                  action="@SolicitarAltaController.RutaProfesional"
+                  novalidate
+                  aria-labelledby="titulo-alta-profesional">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="TerminosVersion" value="@Model.TerminosVersion" />
+                <input type="hidden" name="PrivacidadVersion" value="@Model.PrivacidadVersion" />
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="Nombres" class="form-label">Nombres <span aria-hidden="true">*</span></label>
+                        <input id="Nombres"
+                               name="Nombres"
+                               type="text"
+                               value="@Model.Nombres"
+                               class="@ClaseCampo("form-control", nameof(Model.Nombres))"
+                               autocomplete="given-name"
+                               maxlength="@SolicitudProfesionalViewModel.LongitudMaximaNombre"
+                               required
+                               aria-invalid="@(ErrorDe(nameof(Model.Nombres)) is not null ? "true" : "false")"
+                               aria-describedby="@DescripcionCampo(nameof(Model.Nombres))" />
+                        @if (ErrorDe(nameof(Model.Nombres)) is { } errorNombres)
+                        {
+                            <div id="Nombres-error" class="invalid-feedback d-block" aria-live="polite">@errorNombres</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="Apellidos" class="form-label">Apellidos <span aria-hidden="true">*</span></label>
+                        <input id="Apellidos"
+                               name="Apellidos"
+                               type="text"
+                               value="@Model.Apellidos"
+                               class="@ClaseCampo("form-control", nameof(Model.Apellidos))"
+                               autocomplete="family-name"
+                               maxlength="@SolicitudProfesionalViewModel.LongitudMaximaNombre"
+                               required
+                               aria-invalid="@(ErrorDe(nameof(Model.Apellidos)) is not null ? "true" : "false")"
+                               aria-describedby="@DescripcionCampo(nameof(Model.Apellidos))" />
+                        @if (ErrorDe(nameof(Model.Apellidos)) is { } errorApellidos)
+                        {
+                            <div id="Apellidos-error" class="invalid-feedback d-block" aria-live="polite">@errorApellidos</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="Correo" class="form-label">Correo electrónico <span aria-hidden="true">*</span></label>
+                        <input id="Correo"
+                               name="Correo"
+                               type="email"
+                               value="@Model.Correo"
+                               class="@ClaseCampo("form-control", nameof(Model.Correo))"
+                               autocomplete="email"
+                               inputmode="email"
+                               maxlength="254"
+                               required
+                               aria-invalid="@(ErrorDe(nameof(Model.Correo)) is not null ? "true" : "false")"
+                               aria-describedby="@DescripcionCampo(nameof(Model.Correo), "Correo-ayuda")" />
+                        <div id="Correo-ayuda" class="form-text">Te notificaremos en esta dirección sobre el estado de tu solicitud.</div>
+                        @if (ErrorDe(nameof(Model.Correo)) is { } errorCorreo)
+                        {
+                            <div id="Correo-error" class="invalid-feedback d-block" aria-live="polite">@errorCorreo</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="Telefono" class="form-label">Teléfono (con código de país) <span aria-hidden="true">*</span></label>
+                        <input id="Telefono"
+                               name="Telefono"
+                               type="tel"
+                               value="@Model.Telefono"
+                               class="@ClaseCampo("form-control", nameof(Model.Telefono))"
+                               autocomplete="tel"
+                               inputmode="tel"
+                               placeholder="+505 8888 8888"
+                               maxlength="@SolicitudProfesionalViewModel.LongitudMaximaTelefono"
+                               required
+                               aria-invalid="@(ErrorDe(nameof(Model.Telefono)) is not null ? "true" : "false")"
+                               aria-describedby="@DescripcionCampo(nameof(Model.Telefono), "Telefono-ayuda")" />
+                        <div id="Telefono-ayuda" class="form-text">Incluye el signo + y código de país (p. ej. +505 8888 8888).</div>
+                        @if (ErrorDe(nameof(Model.Telefono)) is { } errorTelefono)
+                        {
+                            <div id="Telefono-error" class="invalid-feedback d-block" aria-live="polite">@errorTelefono</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="DepartamentoId" class="form-label">Departamento o ubicación <span aria-hidden="true">*</span></label>
+                        <select id="DepartamentoId"
+                                name="DepartamentoId"
+                                class="@ClaseCampo("form-select", nameof(Model.DepartamentoId))"
+                                required
+                                aria-invalid="@(ErrorDe(nameof(Model.DepartamentoId)) is not null ? "true" : "false")"
+                                aria-describedby="@DescripcionCampo(nameof(Model.DepartamentoId))">
+                            <option value="">Selecciona una ubicación</option>
+                            @foreach (var item in Model.Ubicaciones)
+                            {
+                                <option value="@item.Id" selected="@(Model.DepartamentoId == item.Id ? "selected" : null)">@item.Nombre</option>
+                            }
+                        </select>
+                        @if (ErrorDe(nameof(Model.DepartamentoId)) is { } errorDepto)
+                        {
+                            <div id="DepartamentoId-error" class="invalid-feedback d-block" aria-live="polite">@errorDepto</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="AreaLogisticaId" class="form-label">Área logística de interés <span aria-hidden="true">*</span></label>
+                        <select id="AreaLogisticaId"
+                                name="AreaLogisticaId"
+                                class="@ClaseCampo("form-select", nameof(Model.AreaLogisticaId))"
+                                required
+                                aria-invalid="@(ErrorDe(nameof(Model.AreaLogisticaId)) is not null ? "true" : "false")"
+                                aria-describedby="@DescripcionCampo(nameof(Model.AreaLogisticaId))">
+                            <option value="">Selecciona un área</option>
+                            @foreach (var area in Model.AreasLogisticas)
+                            {
+                                <option value="@area.Id" selected="@(Model.AreaLogisticaId == area.Id ? "selected" : null)">@area.Nombre</option>
+                            }
+                        </select>
+                        @if (ErrorDe(nameof(Model.AreaLogisticaId)) is { } errorArea)
+                        {
+                            <div id="AreaLogisticaId-error" class="invalid-feedback d-block" aria-live="polite">@errorArea</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="AnosExperienciaRango" class="form-label">Años de experiencia <span aria-hidden="true">*</span></label>
+                        <select id="AnosExperienciaRango"
+                                name="AnosExperienciaRango"
+                                class="@ClaseCampo("form-select", nameof(Model.AnosExperienciaRango))"
+                                required
+                                aria-invalid="@(ErrorDe(nameof(Model.AnosExperienciaRango)) is not null ? "true" : "false")"
+                                aria-describedby="@DescripcionCampo(nameof(Model.AnosExperienciaRango))">
+                            <option value="">Selecciona un rango</option>
+                            @foreach (var rango in Model.RangosExperiencia)
+                            {
+                                <option value="@rango" selected="@(string.Equals(Model.AnosExperienciaRango, rango, StringComparison.Ordinal) ? "selected" : null)">@rango</option>
+                            }
+                        </select>
+                        @if (ErrorDe(nameof(Model.AnosExperienciaRango)) is { } errorExp)
+                        {
+                            <div id="AnosExperienciaRango-error" class="invalid-feedback d-block" aria-live="polite">@errorExp</div>
+                        }
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="LinkedinUrl" class="form-label">Perfil de LinkedIn (opcional)</label>
+                        <input id="LinkedinUrl"
+                               name="LinkedinUrl"
+                               type="url"
+                               value="@Model.LinkedinUrl"
+                               class="@ClaseCampo("form-control", nameof(Model.LinkedinUrl))"
+                               autocomplete="url"
+                               placeholder="https://www.linkedin.com/in/tu-perfil"
+                               maxlength="@SolicitudProfesionalViewModel.LongitudMaximaUrl"
+                               aria-invalid="@(ErrorDe(nameof(Model.LinkedinUrl)) is not null ? "true" : "false")"
+                               aria-describedby="@DescripcionCampo(nameof(Model.LinkedinUrl))" />
+                        @if (ErrorDe(nameof(Model.LinkedinUrl)) is { } errorLinkedin)
+                        {
+                            <div id="LinkedinUrl-error" class="invalid-feedback d-block" aria-live="polite">@errorLinkedin</div>
+                        }
+                    </div>
+
+                    <div class="col-12">
+                        <label for="Mensaje" class="form-label">Mensaje adicional (opcional)</label>
+                        <textarea id="Mensaje"
+                                  name="Mensaje"
+                                  rows="4"
+                                  maxlength="@SolicitudProfesionalViewModel.LongitudMaximaMensaje"
+                                  class="@ClaseCampo("form-control", nameof(Model.Mensaje))"
+                                  aria-invalid="@(ErrorDe(nameof(Model.Mensaje)) is not null ? "true" : "false")"
+                                  aria-describedby="@DescripcionCampo(nameof(Model.Mensaje), "Mensaje-ayuda")">@Model.Mensaje</textarea>
+                        <div id="Mensaje-ayuda" class="form-text">Máximo 500 caracteres. Cuéntanos brevemente tu experiencia o interés.</div>
+                        @if (ErrorDe(nameof(Model.Mensaje)) is { } errorMensaje)
+                        {
+                            <div id="Mensaje-error" class="invalid-feedback d-block" aria-live="polite">@errorMensaje</div>
+                        }
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="AceptaTerminosYPrivacidad"
+                                   name="AceptaTerminosYPrivacidad"
+                                   type="checkbox"
+                                   value="true"
+                                   checked="@(Model.AceptaTerminosYPrivacidad ? "checked" : null)"
+                                   class="@ClaseCampo("form-check-input", nameof(Model.AceptaTerminosYPrivacidad))"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.AceptaTerminosYPrivacidad)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.AceptaTerminosYPrivacidad))" />
+                            <label class="form-check-label" for="AceptaTerminosYPrivacidad">
+                                Acepto los
+                                <a href="/legal/terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a>
+                                y la
+                                <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+                                vigentes (se abren en una nueva pestaña). <span aria-hidden="true">*</span>
+                            </label>
+                            @if (ErrorDe(nameof(Model.AceptaTerminosYPrivacidad)) is { } errorLegal)
+                            {
+                                <div id="AceptaTerminosYPrivacidad-error" class="invalid-feedback d-block" aria-live="polite">@errorLegal</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        @await Component.InvokeAsync("AntiBot")
+                    </div>
+
+                    <div class="col-12 d-flex flex-wrap gap-3">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@(!Model.DocumentosLegalesDisponibles ? "disabled" : null)">
+                            Enviar solicitud de alta
+                        </button>
+                        <a class="btn btn-outline-secondary" href="@SolicitarAltaController.RutaSeleccion">Volver</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/lib/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation/messages_es.min.js" asp-append-version="true"></script>
+    <script src="~/js/solicitud-profesional.js" asp-append-version="true"></script>
+}
