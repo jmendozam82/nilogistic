@@ -231,3 +231,26 @@
 .nl-cookie form .btn {
   width: 100%;
 }
+
+/* ---------- Borrador automático (HU-071) ---------- */
+.nl-borrador__estado {
+  color: var(--nl-color-text-muted);
+  font-size: var(--nl-fs-sm);
+}
+
+.nl-borrador__comparacion {
+  background: var(--nl-white);
+  border: 1px solid var(--nl-color-border);
+  border-radius: var(--nl-radius-sm);
+  padding: var(--nl-space-3);
+}
+
+.nl-borrador__comparacion dt {
+  font-weight: 600;
+  margin-top: var(--nl-space-2);
+}
+
+.nl-borrador__comparacion dd {
+  margin-bottom: var(--nl-space-2);
+  color: var(--nl-color-text);
+}
