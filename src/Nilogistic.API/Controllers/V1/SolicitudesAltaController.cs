@@ -10,7 +10,7 @@ using Nilogistic.DTO.Solicitudes;
 namespace Nilogistic.API.Controllers.V1;
 
 /// <summary>
-/// Recepción pública de solicitudes de alta (HU-025, FT-020, Fase 5 C §9.2).
+/// Recepción pública de solicitudes de alta (HU-025, HU-026, FT-020, Fase 5 C §9.2).
 /// Protegida con el limitador <c>solicitud-alta</c> (5/hora por IP) y Cloudflare Turnstile.
 /// </summary>
 [ApiController]
@@ -38,23 +38,10 @@ public sealed class SolicitudesAltaController(
         [FromBody] CrearSolicitudProfesionalApiRequest solicitud,
         CancellationToken cancelacion)
     {
-        var token = !string.IsNullOrWhiteSpace(solicitud.TokenAntiBot)
-            ? solicitud.TokenAntiBot
-            : Request.Headers.TryGetValue(CabeceraTurnstile, out var cabecera)
-                ? cabecera.ToString()
-                : string.Empty;
-
-        if (token.Length > LongitudMaximaToken)
+        var rechazoAntiBot = await VerificarAntiBotAsync(solicitud.TokenAntiBot, cancelacion);
+        if (rechazoAntiBot is not null)
         {
-            return BadRequest(CrearProblemaAntiBot(
-                EstadoAntiBot.Rechazado));
-        }
-
-        var ipCliente = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
-        var verificacion = await antiBot.VerificarAsync(token, ipCliente, cancelacion);
-        if (verificacion.Estado != EstadoAntiBot.Valido)
-        {
-            return BadRequest(CrearProblemaAntiBot(verificacion.Estado));
+            return rechazoAntiBot;
         }
 
         var resultado = await solicitudesAlta.CrearSolicitudProfesionalAsync(
@@ -74,7 +61,73 @@ public sealed class SolicitudesAltaController(
                 solicitud.PrivacidadVersion),
             cancelacion);
 
-        return resultado.Estado switch
+        return MapearRespuesta(resultado);
+    }
+
+    /// <summary>Registra una nueva solicitud de alta de Cliente-Empresa en estado Pendiente (RUC sin verificar).</summary>
+    [HttpPost("empresa")]
+    [IgnoreAntiforgeryToken]
+    [EnableRateLimiting(PoliticaSolicitudAlta)]
+    [ProducesResponseType<ResultadoSolicitudAltaResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ResultadoSolicitudAltaResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ResultadoSolicitudAltaResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> SolicitarEmpresa(
+        [FromBody] CrearSolicitudEmpresaApiRequest solicitud,
+        CancellationToken cancelacion)
+    {
+        var rechazoAntiBot = await VerificarAntiBotAsync(solicitud.TokenAntiBot, cancelacion);
+        if (rechazoAntiBot is not null)
+        {
+            return rechazoAntiBot;
+        }
+
+        var resultado = await solicitudesAlta.CrearSolicitudEmpresaAsync(
+            new CrearSolicitudEmpresaRequest(
+                solicitud.RazonSocial,
+                solicitud.NombreComercial,
+                solicitud.Ruc,
+                solicitud.AreaLogisticaId,
+                solicitud.DepartamentoId,
+                solicitud.SitioWeb,
+                solicitud.PlanInteres,
+                solicitud.ContactoNombre,
+                solicitud.ContactoCargo,
+                solicitud.Correo,
+                solicitud.Telefono,
+                solicitud.Mensaje,
+                solicitud.AceptaTerminosYPrivacidad,
+                solicitud.TerminosVersion,
+                solicitud.PrivacidadVersion),
+            cancelacion);
+
+        return MapearRespuesta(resultado);
+    }
+
+    private async Task<IActionResult?> VerificarAntiBotAsync(
+        string? tokenCuerpo,
+        CancellationToken cancelacion)
+    {
+        var token = !string.IsNullOrWhiteSpace(tokenCuerpo)
+            ? tokenCuerpo
+            : Request.Headers.TryGetValue(CabeceraTurnstile, out var cabecera)
+                ? cabecera.ToString()
+                : string.Empty;
+
+        if (token.Length > LongitudMaximaToken)
+        {
+            return BadRequest(CrearProblemaAntiBot(EstadoAntiBot.Rechazado));
+        }
+
+        var ipCliente = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+        var verificacion = await antiBot.VerificarAsync(token, ipCliente, cancelacion);
+        return verificacion.Estado != EstadoAntiBot.Valido
+            ? BadRequest(CrearProblemaAntiBot(verificacion.Estado))
+            : null;
+    }
+
+    private IActionResult MapearRespuesta(ResultadoSolicitudAltaResponse resultado) =>
+        resultado.Estado switch
         {
             EstadoRegistroSolicitud.Creada =>
                 Created($"/api/v1/solicitudes-alta/{resultado.SolicitudId}", resultado),
@@ -84,7 +137,6 @@ public sealed class SolicitudesAltaController(
                 StatusCode(StatusCodes.Status503ServiceUnavailable, resultado),
             _ => BadRequest(resultado)
         };
-    }
 
     private ProblemDetails CrearProblemaAntiBot(EstadoAntiBot estado)
     {

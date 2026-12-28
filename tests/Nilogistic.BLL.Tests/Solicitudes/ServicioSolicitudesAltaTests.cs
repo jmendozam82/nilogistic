@@ -15,6 +15,7 @@ using Nilogistic.DTO.Solicitudes;
 using Nilogistic.Entity.Auditoria;
 using Nilogistic.Entity.Catalogos;
 using Nilogistic.Entity.Legal;
+using Nilogistic.Entity.Planes;
 using Nilogistic.Entity.Solicitudes;
 using Nilogistic.Pruebas.Base;
 using Nilogistic.Utility.Avisos;
@@ -75,6 +76,10 @@ public class ServicioSolicitudesAltaTests
                 .Setup(r => r.ExisteValorActivoAsync(ClavesCatalogo.Ubicaciones, DeptoId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
 
+            RepositorioCatalogos
+                .Setup(r => r.ListarPlanesActivosAsync("empresa", It.IsAny<CancellationToken>()))
+                .ReturnsAsync([new Plan { Id = Guid.NewGuid(), TipoCliente = "empresa", Nombre = "Empresa Básica", Orden = 3, Provisional = true }]);
+
             DocumentosLegales
                 .Setup(d => d.ObtenerVigenteAsync(TiposDocumentoLegal.Terminos, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new DocumentoLegalResponse(TerminosId, TiposDocumentoLegal.Terminos, versionTerminos, "<p>Términos</p>", Ahora.AddDays(-5), null, true));
@@ -119,6 +124,7 @@ public class ServicioSolicitudesAltaTests
             DestinatariosAviso.Object,
             Plantillas.Object,
             new ValidadorCrearSolicitudProfesional(),
+            new ValidadorCrearSolicitudEmpresa(),
             new ContextoFalso(ip ?? IPAddress.Parse("198.51.100.42")),
             new RelojDePrueba { AhoraUtc = Ahora },
             Options.Create(new OpcionesCorreo { UrlBaseSitio = "https://staging.nilogistic.com" }),

@@ -1,0 +1,374 @@
+@using Nilogistic.Aplicacion.Areas.Publico.Controllers
+@model SolicitudEmpresaViewModel
+@{
+    ViewData["Title"] = "Solicitud de alta · Cliente-Empresa";
+    ViewData["MetaTitulo"] = "Solicitud de alta de Cliente-Empresa · Nilogistic";
+    ViewData["MetaDescripcion"] = "Envía la solicitud de registro de tu empresa para unirte a la comunidad logística Nilogistic.";
+
+    string? ErrorDe(string campo)
+    {
+        if (!ViewData.ModelState.TryGetValue(campo, out var entrada) || entrada.Errors.Count == 0)
+        {
+            return null;
+        }
+        return entrada.Errors[0].ErrorMessage;
+    }
+
+    string ClaseCampo(string baseClase, string campo) =>
+        ErrorDe(campo) is not null ? $"{baseClase} is-invalid" : baseClase;
+
+    string? DescripcionCampo(string campo, string? ayudaId = null)
+    {
+        var tieneError = ErrorDe(campo) is not null;
+        if (tieneError && ayudaId is not null) return $"{ayudaId} {campo}-error";
+        if (tieneError) return $"{campo}-error";
+        return ayudaId;
+    }
+
+    var totalErrores = ViewData.ModelState.Values.Sum(v => v.Errors.Count);
+}
+
+<section class="nl-band" aria-labelledby="titulo-alta-empresa">
+    <div class="container">
+        <div class="container-narrow">
+            <p class="nl-eyebrow">Solicitud de alta · Paso único</p>
+            <h1 id="titulo-alta-empresa">Registro de Cliente-Empresa</h1>
+            <p class="nl-lead mb-4">
+                Completa los datos de tu organización y del contacto principal para evaluar su acceso a Nilogistic.
+            </p>
+
+            @if (!Model.DocumentosLegalesDisponibles)
+            {
+                <div class="alert alert-warning mb-4" role="alert">
+                    El registro público no está disponible temporalmente porque los documentos legales vigentes aún no
+                    se encuentran publicados. Inténtalo más tarde o contáctanos desde <a href="/contacto">Contacto</a>.
+                </div>
+            }
+
+            <div id="resumen-errores-cliente" class="nl-error-summary mb-4 d-none" role="alert" tabindex="-1"></div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div id="resumen-errores-servidor" class="nl-error-summary mb-4" role="alert" tabindex="-1">
+                    <h2 class="h5 mb-2">
+                        @(totalErrores == 1 ? "Revisa 1 campo antes de continuar" : $"Revisa {totalErrores} campos antes de continuar")
+                    </h2>
+                    <ul class="mb-0">
+                        @foreach (var entrada in ViewData.ModelState)
+                        {
+                            foreach (var error in entrada.Value.Errors)
+                            {
+                                if (string.IsNullOrEmpty(entrada.Key))
+                                {
+                                    <li>@error.ErrorMessage</li>
+                                }
+                                else
+                                {
+                                    <li><a href="#@entrada.Key">@error.ErrorMessage</a></li>
+                                }
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form id="form-solicitud-empresa"
+                  method="post"
+                  action="@SolicitarAltaController.RutaEmpresa"
+                  novalidate
+                  aria-labelledby="titulo-alta-empresa">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="TerminosVersion" value="@Model.TerminosVersion" />
+                <input type="hidden" name="PrivacidadVersion" value="@Model.PrivacidadVersion" />
+
+                <fieldset class="mb-4">
+                    <legend class="h5 mb-3">Datos de la empresa</legend>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label for="RazonSocial" class="form-label">Razón social <span aria-hidden="true">*</span></label>
+                            <input id="RazonSocial"
+                                   name="RazonSocial"
+                                   type="text"
+                                   value="@Model.RazonSocial"
+                                   class="@ClaseCampo("form-control", nameof(Model.RazonSocial))"
+                                   autocomplete="organization"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaRazonSocial"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.RazonSocial)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.RazonSocial))" />
+                            @if (ErrorDe(nameof(Model.RazonSocial)) is { } errorRazon)
+                            {
+                                <div id="RazonSocial-error" class="invalid-feedback d-block" aria-live="polite">@errorRazon</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="NombreComercial" class="form-label">Nombre comercial <span aria-hidden="true">*</span></label>
+                            <input id="NombreComercial"
+                                   name="NombreComercial"
+                                   type="text"
+                                   value="@Model.NombreComercial"
+                                   class="@ClaseCampo("form-control", nameof(Model.NombreComercial))"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaRazonSocial"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.NombreComercial)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.NombreComercial))" />
+                            @if (ErrorDe(nameof(Model.NombreComercial)) is { } errorComercial)
+                            {
+                                <div id="NombreComercial-error" class="invalid-feedback d-block" aria-live="polite">@errorComercial</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="Ruc" class="form-label">RUC <span aria-hidden="true">*</span></label>
+                            <input id="Ruc"
+                                   name="Ruc"
+                                   type="text"
+                                   value="@Model.Ruc"
+                                   class="@ClaseCampo("form-control", nameof(Model.Ruc))"
+                                   placeholder="J0310000000001"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaRuc"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.Ruc)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.Ruc), "Ruc-ayuda")" />
+                            <div id="Ruc-ayuda" class="form-text">
+                                Solo letras, números y guiones (6 a 30 caracteres). Administración lo verificará manualmente antes de aprobar.
+                            </div>
+                            @if (ErrorDe(nameof(Model.Ruc)) is { } errorRuc)
+                            {
+                                <div id="Ruc-error" class="invalid-feedback d-block" aria-live="polite">@errorRuc</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="AreaLogisticaId" class="form-label">Sector o área logística <span aria-hidden="true">*</span></label>
+                            <select id="AreaLogisticaId"
+                                    name="AreaLogisticaId"
+                                    class="@ClaseCampo("form-select", nameof(Model.AreaLogisticaId))"
+                                    required
+                                    aria-invalid="@(ErrorDe(nameof(Model.AreaLogisticaId)) is not null ? "true" : "false")"
+                                    aria-describedby="@DescripcionCampo(nameof(Model.AreaLogisticaId))">
+                                <option value="">Selecciona un sector</option>
+                                @foreach (var area in Model.AreasLogisticas)
+                                {
+                                    <option value="@area.Id" selected="@(Model.AreaLogisticaId == area.Id ? "selected" : null)">@area.Nombre</option>
+                                }
+                            </select>
+                            @if (ErrorDe(nameof(Model.AreaLogisticaId)) is { } errorArea)
+                            {
+                                <div id="AreaLogisticaId-error" class="invalid-feedback d-block" aria-live="polite">@errorArea</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="DepartamentoId" class="form-label">Departamento o ubicación (opcional)</label>
+                            <select id="DepartamentoId"
+                                    name="DepartamentoId"
+                                    class="@ClaseCampo("form-select", nameof(Model.DepartamentoId))"
+                                    aria-invalid="@(ErrorDe(nameof(Model.DepartamentoId)) is not null ? "true" : "false")"
+                                    aria-describedby="@DescripcionCampo(nameof(Model.DepartamentoId))">
+                                <option value="">Selecciona una ubicación</option>
+                                @foreach (var item in Model.Ubicaciones)
+                                {
+                                    <option value="@item.Id" selected="@(Model.DepartamentoId == item.Id ? "selected" : null)">@item.Nombre</option>
+                                }
+                            </select>
+                            @if (ErrorDe(nameof(Model.DepartamentoId)) is { } errorDepto)
+                            {
+                                <div id="DepartamentoId-error" class="invalid-feedback d-block" aria-live="polite">@errorDepto</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="SitioWeb" class="form-label">Sitio web (opcional)</label>
+                            <input id="SitioWeb"
+                                   name="SitioWeb"
+                                   type="url"
+                                   value="@Model.SitioWeb"
+                                   class="@ClaseCampo("form-control", nameof(Model.SitioWeb))"
+                                   autocomplete="url"
+                                   placeholder="https://empresa.com"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaUrl"
+                                   aria-invalid="@(ErrorDe(nameof(Model.SitioWeb)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.SitioWeb))" />
+                            @if (ErrorDe(nameof(Model.SitioWeb)) is { } errorSitio)
+                            {
+                                <div id="SitioWeb-error" class="invalid-feedback d-block" aria-live="polite">@errorSitio</div>
+                            }
+                        </div>
+
+                        <div class="col-12">
+                            <label for="PlanInteres" class="form-label">Plan de interés (opcional)</label>
+                            <select id="PlanInteres"
+                                    name="PlanInteres"
+                                    class="@ClaseCampo("form-select", nameof(Model.PlanInteres))"
+                                    aria-invalid="@(ErrorDe(nameof(Model.PlanInteres)) is not null ? "true" : "false")"
+                                    aria-describedby="@DescripcionCampo(nameof(Model.PlanInteres), "PlanInteres-ayuda")">
+                                <option value="">Aún no lo defino / informativo</option>
+                                @foreach (var plan in Model.PlanesEmpresa)
+                                {
+                                    <option value="@plan.Nombre" selected="@(string.Equals(Model.PlanInteres, plan.Nombre, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">
+                                        @plan.Nombre
+                                    </option>
+                                }
+                            </select>
+                            <div id="PlanInteres-ayuda" class="form-text">
+                                Referencia informativa; podrás definir o activar tu plan al completar el alta.
+                            </div>
+                            @if (ErrorDe(nameof(Model.PlanInteres)) is { } errorPlan)
+                            {
+                                <div id="PlanInteres-error" class="invalid-feedback d-block" aria-live="polite">@errorPlan</div>
+                            }
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-4">
+                    <legend class="h5 mb-3">Contacto principal (será el usuario principal de la organización)</legend>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label for="ContactoNombre" class="form-label">Nombre completo <span aria-hidden="true">*</span></label>
+                            <input id="ContactoNombre"
+                                   name="ContactoNombre"
+                                   type="text"
+                                   value="@Model.ContactoNombre"
+                                   class="@ClaseCampo("form-control", nameof(Model.ContactoNombre))"
+                                   autocomplete="name"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaContactoNombre"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.ContactoNombre)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.ContactoNombre))" />
+                            @if (ErrorDe(nameof(Model.ContactoNombre)) is { } errorContactoNombre)
+                            {
+                                <div id="ContactoNombre-error" class="invalid-feedback d-block" aria-live="polite">@errorContactoNombre</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="ContactoCargo" class="form-label">Cargo <span aria-hidden="true">*</span></label>
+                            <input id="ContactoCargo"
+                                   name="ContactoCargo"
+                                   type="text"
+                                   value="@Model.ContactoCargo"
+                                   class="@ClaseCampo("form-control", nameof(Model.ContactoCargo))"
+                                   autocomplete="organization-title"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaContactoCargo"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.ContactoCargo)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.ContactoCargo))" />
+                            @if (ErrorDe(nameof(Model.ContactoCargo)) is { } errorContactoCargo)
+                            {
+                                <div id="ContactoCargo-error" class="invalid-feedback d-block" aria-live="polite">@errorContactoCargo</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="Correo" class="form-label">Correo electrónico <span aria-hidden="true">*</span></label>
+                            <input id="Correo"
+                                   name="Correo"
+                                   type="email"
+                                   value="@Model.Correo"
+                                   class="@ClaseCampo("form-control", nameof(Model.Correo))"
+                                   autocomplete="email"
+                                   inputmode="email"
+                                   maxlength="254"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.Correo)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.Correo), "Correo-ayuda")" />
+                            <div id="Correo-ayuda" class="form-text">Te notificaremos en esta dirección sobre el estado de la solicitud.</div>
+                            @if (ErrorDe(nameof(Model.Correo)) is { } errorCorreo)
+                            {
+                                <div id="Correo-error" class="invalid-feedback d-block" aria-live="polite">@errorCorreo</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="Telefono" class="form-label">Teléfono (con código de país) <span aria-hidden="true">*</span></label>
+                            <input id="Telefono"
+                                   name="Telefono"
+                                   type="tel"
+                                   value="@Model.Telefono"
+                                   class="@ClaseCampo("form-control", nameof(Model.Telefono))"
+                                   autocomplete="tel"
+                                   inputmode="tel"
+                                   placeholder="+505 2222 0000"
+                                   maxlength="@SolicitudEmpresaViewModel.LongitudMaximaTelefono"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.Telefono)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.Telefono), "Telefono-ayuda")" />
+                            <div id="Telefono-ayuda" class="form-text">Incluye el signo + y código de país (p. ej. +505 2222 0000).</div>
+                            @if (ErrorDe(nameof(Model.Telefono)) is { } errorTelefono)
+                            {
+                                <div id="Telefono-error" class="invalid-feedback d-block" aria-live="polite">@errorTelefono</div>
+                            }
+                        </div>
+
+                        <div class="col-12">
+                            <label for="Mensaje" class="form-label">Mensaje adicional (opcional)</label>
+                            <textarea id="Mensaje"
+                                      name="Mensaje"
+                                      rows="4"
+                                      maxlength="@SolicitudEmpresaViewModel.LongitudMaximaMensaje"
+                                      class="@ClaseCampo("form-control", nameof(Model.Mensaje))"
+                                      aria-invalid="@(ErrorDe(nameof(Model.Mensaje)) is not null ? "true" : "false")"
+                                      aria-describedby="@DescripcionCampo(nameof(Model.Mensaje), "Mensaje-ayuda")">@Model.Mensaje</textarea>
+                            <div id="Mensaje-ayuda" class="form-text">Máximo 500 caracteres. Cuéntanos brevemente sobre tu organización.</div>
+                            @if (ErrorDe(nameof(Model.Mensaje)) is { } errorMensaje)
+                            {
+                                <div id="Mensaje-error" class="invalid-feedback d-block" aria-live="polite">@errorMensaje</div>
+                            }
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="AceptaTerminosYPrivacidad"
+                                   name="AceptaTerminosYPrivacidad"
+                                   type="checkbox"
+                                   value="true"
+                                   checked="@(Model.AceptaTerminosYPrivacidad ? "checked" : null)"
+                                   class="@ClaseCampo("form-check-input", nameof(Model.AceptaTerminosYPrivacidad))"
+                                   required
+                                   aria-invalid="@(ErrorDe(nameof(Model.AceptaTerminosYPrivacidad)) is not null ? "true" : "false")"
+                                   aria-describedby="@DescripcionCampo(nameof(Model.AceptaTerminosYPrivacidad))" />
+                            <label class="form-check-label" for="AceptaTerminosYPrivacidad">
+                                Acepto los
+                                <a href="/legal/terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a>
+                                y la
+                                <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+                                vigentes (se abren en una nueva pestaña). <span aria-hidden="true">*</span>
+                            </label>
+                            @if (ErrorDe(nameof(Model.AceptaTerminosYPrivacidad)) is { } errorLegal)
+                            {
+                                <div id="AceptaTerminosYPrivacidad-error" class="invalid-feedback d-block" aria-live="polite">@errorLegal</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        @await Component.InvokeAsync("AntiBot")
+                    </div>
+
+                    <div class="col-12 d-flex flex-wrap gap-3">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@(!Model.DocumentosLegalesDisponibles ? "disabled" : null)">
+                            Enviar solicitud de empresa
+                        </button>
+                        <a class="btn btn-outline-secondary" href="@SolicitarAltaController.RutaSeleccion">Volver</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/lib/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation/messages_es.min.js" asp-append-version="true"></script>
+    <script src="~/js/solicitud-validacion.js" asp-append-version="true"></script>
+    <script src="~/js/solicitud-empresa.js" asp-append-version="true"></script>
+}

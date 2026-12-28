@@ -9,7 +9,7 @@ using Nilogistic.DTO.Solicitudes;
 namespace Nilogistic.Aplicacion.Areas.Publico.Controllers;
 
 /// <summary>
-/// Flujo público de solicitud de alta (P11, P12 y P14; HU-025).
+/// Flujo público de solicitud de alta (P11, P12, P13 y P14; HU-025 y HU-026).
 /// El envío POST protege contra CSRF (filtro global + atributo explícito), anti-bot
 /// (<see cref="ValidarAntiBotAttribute"/>) y límite de frecuencia (<c>solicitud-alta</c>: 5/h por IP).
 /// </summary>
@@ -19,6 +19,7 @@ public sealed class SolicitarAltaController(IServicioSolicitudesAlta solicitudes
 {
     public const string RutaSeleccion = "/solicitar-alta";
     public const string RutaProfesional = "/solicitar-alta/profesional";
+    public const string RutaEmpresa = "/solicitar-alta/empresa";
     public const string RutaGracias = "/solicitar-alta/gracias";
 
     [HttpGet(RutaSeleccion)]
@@ -29,7 +30,7 @@ public sealed class SolicitarAltaController(IServicioSolicitudesAlta solicitudes
     {
         var datos = await solicitudesAlta.ObtenerDatosFormularioProfesionalAsync(cancelacion);
         var modelo = new SolicitudProfesionalViewModel();
-        CargarDatosEnModelo(modelo, datos);
+        CargarDatosProfesional(modelo, datos);
         return View(modelo);
     }
 
@@ -60,11 +61,80 @@ public sealed class SolicitarAltaController(IServicioSolicitudesAlta solicitudes
 
         if (resultado.Estado == EstadoRegistroSolicitud.Creada)
         {
-            TempData["SolicitudAltaEnviada"] = true;
-            TempData["SolicitudAltaTipo"] = "Profesional";
-            return RedirectToAction(nameof(Gracias));
+            return RedirigirAGracias("Profesional");
         }
 
+        RegistrarErroresEnModelState(resultado);
+        var datosActuales = await solicitudesAlta.ObtenerDatosFormularioProfesionalAsync(cancelacion);
+        CargarDatosProfesional(modelo, datosActuales);
+        return View(nameof(Profesional), modelo);
+    }
+
+    [HttpGet(RutaEmpresa)]
+    public async Task<IActionResult> Empresa(CancellationToken cancelacion)
+    {
+        var datos = await solicitudesAlta.ObtenerDatosFormularioEmpresaAsync(cancelacion);
+        var modelo = new SolicitudEmpresaViewModel();
+        CargarDatosEmpresa(modelo, datos);
+        return View(modelo);
+    }
+
+    [HttpPost(RutaEmpresa)]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(PoliticasLimiteFrecuencia.SolicitudAlta)]
+    [ValidarAntiBot]
+    public async Task<IActionResult> EnviarEmpresa(
+        SolicitudEmpresaViewModel modelo,
+        CancellationToken cancelacion)
+    {
+        var resultado = await solicitudesAlta.CrearSolicitudEmpresaAsync(
+            new CrearSolicitudEmpresaRequest(
+                modelo.RazonSocial,
+                modelo.NombreComercial,
+                modelo.Ruc,
+                modelo.AreaLogisticaId,
+                modelo.DepartamentoId,
+                modelo.SitioWeb,
+                modelo.PlanInteres,
+                modelo.ContactoNombre,
+                modelo.ContactoCargo,
+                modelo.Correo,
+                modelo.Telefono,
+                modelo.Mensaje,
+                modelo.AceptaTerminosYPrivacidad,
+                modelo.TerminosVersion,
+                modelo.PrivacidadVersion),
+            cancelacion);
+
+        if (resultado.Estado == EstadoRegistroSolicitud.Creada)
+        {
+            return RedirigirAGracias("Empresa");
+        }
+
+        RegistrarErroresEnModelState(resultado);
+        var datosActuales = await solicitudesAlta.ObtenerDatosFormularioEmpresaAsync(cancelacion);
+        CargarDatosEmpresa(modelo, datosActuales);
+        return View(nameof(Empresa), modelo);
+    }
+
+    [HttpGet(RutaGracias)]
+    public IActionResult Gracias()
+    {
+        var enviada = TempData["SolicitudAltaEnviada"] as bool? == true;
+        ViewData["SolicitudRecibida"] = enviada;
+        ViewData["TipoSolicitud"] = TempData["SolicitudAltaTipo"] as string ?? "Profesional";
+        return View();
+    }
+
+    private RedirectToActionResult RedirigirAGracias(string tipo)
+    {
+        TempData["SolicitudAltaEnviada"] = true;
+        TempData["SolicitudAltaTipo"] = tipo;
+        return RedirectToAction(nameof(Gracias));
+    }
+
+    private void RegistrarErroresEnModelState(ResultadoSolicitudAltaResponse resultado)
+    {
         ModelState.Clear();
         if (resultado.Errores.Count > 0)
         {
@@ -77,28 +147,28 @@ public sealed class SolicitarAltaController(IServicioSolicitudesAlta solicitudes
         {
             ModelState.AddModelError(string.Empty, resultado.Mensaje);
         }
-
-        var datosActuales = await solicitudesAlta.ObtenerDatosFormularioProfesionalAsync(cancelacion);
-        CargarDatosEnModelo(modelo, datosActuales);
-        return View(nameof(Profesional), modelo);
     }
 
-    [HttpGet(RutaGracias)]
-    public IActionResult Gracias()
-    {
-        var enviada = TempData["SolicitudAltaEnviada"] as bool? == true;
-        ViewData["SolicitudRecibida"] = enviada;
-        ViewData["TipoSolicitud"] = TempData["SolicitudAltaTipo"] as string ?? "Profesional";
-        return View();
-    }
-
-    private static void CargarDatosEnModelo(
+    private static void CargarDatosProfesional(
         SolicitudProfesionalViewModel modelo,
         DatosFormularioProfesionalResponse datos)
     {
         modelo.AreasLogisticas = datos.AreasLogisticas;
         modelo.Ubicaciones = datos.Ubicaciones;
         modelo.RangosExperiencia = datos.RangosExperiencia;
+        modelo.TerminosVersion = datos.TerminosVersion ?? 0;
+        modelo.PrivacidadVersion = datos.PrivacidadVersion ?? 0;
+        modelo.DocumentosLegalesDisponibles = datos.DocumentosLegalesDisponibles;
+        modelo.TieneCatalogosProvisionales = datos.TieneCatalogosProvisionales;
+    }
+
+    private static void CargarDatosEmpresa(
+        SolicitudEmpresaViewModel modelo,
+        DatosFormularioEmpresaResponse datos)
+    {
+        modelo.AreasLogisticas = datos.AreasLogisticas;
+        modelo.Ubicaciones = datos.Ubicaciones;
+        modelo.PlanesEmpresa = datos.PlanesEmpresa;
         modelo.TerminosVersion = datos.TerminosVersion ?? 0;
         modelo.PrivacidadVersion = datos.PrivacidadVersion ?? 0;
         modelo.DocumentosLegalesDisponibles = datos.DocumentosLegalesDisponibles;

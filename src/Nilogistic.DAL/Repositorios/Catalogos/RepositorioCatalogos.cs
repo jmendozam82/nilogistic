@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Nilogistic.DAL.Contexto;
 using Nilogistic.DAL.Interfaces.Catalogos;
 using Nilogistic.Entity.Catalogos;
+using Nilogistic.Entity.Planes;
 
 namespace Nilogistic.DAL.Repositorios.Catalogos;
 
-/// <summary>Acceso a catálogos maestros y valores activos desde PostgreSQL (sin lógica de negocio).</summary>
+/// <summary>Acceso a catálogos maestros y planes activos desde PostgreSQL (sin lógica de negocio).</summary>
 public sealed class RepositorioCatalogos(NilogisticDbContext contexto) : IRepositorioCatalogos
 {
     public async Task<IReadOnlyList<CatalogoValor>> ListarValoresActivosAsync(
@@ -31,4 +32,14 @@ public sealed class RepositorioCatalogos(NilogisticDbContext contexto) : IReposi
             where catalogo.Clave == claveCatalogo && valor.Id == valorId
             select valor.Id)
             .AnyAsync(cancelacion);
+
+    public async Task<IReadOnlyList<Plan>> ListarPlanesActivosAsync(
+        string tipoCliente,
+        CancellationToken cancelacion = default) =>
+        await contexto.Planes
+            .AsNoTracking()
+            .Where(plan => plan.TipoCliente == tipoCliente)
+            .OrderBy(plan => plan.Orden)
+            .ThenBy(plan => plan.Nombre)
+            .ToListAsync(cancelacion);
 }
