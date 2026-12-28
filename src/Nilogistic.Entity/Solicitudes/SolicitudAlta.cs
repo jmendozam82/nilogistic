@@ -55,6 +55,7 @@ public sealed class SolicitudAlta : EntidadBase
 
     public DateTime AceptadoUtc { get; set; }
 
+    [NoAuditar]
     public IPAddress IpAceptacion { get; set; } = IPAddress.None;
 
     public Guid? RevisorId { get; set; }
