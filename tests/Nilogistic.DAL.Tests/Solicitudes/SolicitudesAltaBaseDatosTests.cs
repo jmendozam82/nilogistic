@@ -219,5 +219,63 @@ public class SolicitudesAltaBaseDatosTests(PostgresFixture bd)
         ubicaciones.Should().HaveCount(17);
         (await catalogos.ExisteValorActivoAsync(ClavesCatalogo.AreasLogisticas, areas[0].Id)).Should().BeTrue();
         (await catalogos.ExisteValorActivoAsync(ClavesCatalogo.AreasLogisticas, ubicaciones[0].Id)).Should().BeFalse();
+
+        var planesEmpresa = await catalogos.ListarPlanesActivosAsync("empresa");
+        planesEmpresa.Select(p => p.Nombre).Should().BeEquivalentTo(["Empresa Básica", "Empresa Plus"]);
+    }
+
+    [Fact]
+    [Hu("HU-026", "E1")]
+    [Hu("HU-026", "E5")]
+    public async Task InsertaSolicitudEmpresaConRucSinVerificarComoRolAplicacion()
+    {
+        var nombre = await bd.CrearBaseAsync();
+        var (areaId, deptoId, terminosId, privacidadId) = await PrepararBaseAsync(bd, nombre);
+
+        await using var contexto = CrearContextoApp(bd.CadenaApp(nombre));
+        var repositorio = new RepositorioSolicitudesAlta(contexto);
+
+        var id = Guid.NewGuid();
+        var ip = IPAddress.Parse("198.51.100.99");
+        var solicitud = new SolicitudAlta
+        {
+            Id = id,
+            Tipo = TiposSolicitudAlta.Empresa,
+            Estado = EstadosSolicitudAlta.Pendiente,
+            RazonSocial = "Logística Central S.A.",
+            NombreComercial = "LogiCentral",
+            Ruc = "J0310000000001",
+            RucVerificado = false,
+            ContactoNombre = "Elena Torres",
+            ContactoCargo = "Directora de Talento",
+            Correo = "etorres@logicentral.ni",
+            Telefono = "+505 2222 1111",
+            DepartamentoId = deptoId,
+            AreaLogisticaId = areaId,
+            SitioWeb = "https://logicentral.ni",
+            PlanInteres = "Empresa Plus",
+            TerminosId = terminosId,
+            PrivacidadId = privacidadId,
+            AceptadoUtc = Ahora,
+            IpAceptacion = ip
+        };
+
+        var asiento = new RegistroAuditoria
+        {
+            OcurrioUtc = Ahora,
+            Tipo = "gestion",
+            Accion = "solicitud_enviada",
+            Entidad = "app.solicitudes_alta",
+            EntidadId = id.ToString(),
+            Ip = ip
+        };
+
+        await repositorio.CrearAsync(solicitud, [], asiento);
+
+        var recuperada = await repositorio.ObtenerPorIdAsync(id);
+        recuperada.Should().NotBeNull();
+        recuperada!.Tipo.Should().Be(TiposSolicitudAlta.Empresa);
+        recuperada.RucVerificado.Should().BeFalse();
+        recuperada.PlanInteres.Should().Be("Empresa Plus");
     }
 }

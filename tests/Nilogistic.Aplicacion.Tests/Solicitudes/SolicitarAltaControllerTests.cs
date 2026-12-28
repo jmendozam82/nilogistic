@@ -22,7 +22,9 @@ public sealed class ServicioSolicitudesAltaFalso : IServicioSolicitudesAlta
     public static readonly Guid PrivacidadId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     public int LlamadasCrear { get; private set; }
+    public int LlamadasCrearEmpresa { get; private set; }
     public CrearSolicitudProfesionalRequest? UltimaSolicitud { get; private set; }
+    public CrearSolicitudEmpresaRequest? UltimaSolicitudEmpresa { get; private set; }
 
     public ResultadoSolicitudAltaResponse SiguienteResultado { get; set; } = new(
         EstadoRegistroSolicitud.Creada,
@@ -45,12 +47,37 @@ public sealed class ServicioSolicitudesAltaFalso : IServicioSolicitudesAlta
             true,
             true));
 
+    public Task<DatosFormularioEmpresaResponse> ObtenerDatosFormularioEmpresaAsync(
+        CancellationToken cancelacion = default) =>
+        Task.FromResult(new DatosFormularioEmpresaResponse(
+            [new CatalogoValorResponse(AreaId, "areas_logisticas", null, "Transporte", 1, true)],
+            [new CatalogoValorResponse(DeptoId, "ubicaciones", null, "Managua", 10, true)],
+            [
+                new PlanInteresResponse(Guid.Parse("44444444-4444-4444-4444-444444444444"), "Empresa Básica", null, 3, true),
+                new PlanInteresResponse(Guid.Parse("55555555-5555-5555-5555-555555555555"), "Empresa Plus", null, 4, true)
+            ],
+            TerminosId,
+            1,
+            PrivacidadId,
+            1,
+            true,
+            true));
+
     public Task<ResultadoSolicitudAltaResponse> CrearSolicitudProfesionalAsync(
         CrearSolicitudProfesionalRequest solicitud,
         CancellationToken cancelacion = default)
     {
         LlamadasCrear++;
         UltimaSolicitud = solicitud;
+        return Task.FromResult(SiguienteResultado);
+    }
+
+    public Task<ResultadoSolicitudAltaResponse> CrearSolicitudEmpresaAsync(
+        CrearSolicitudEmpresaRequest solicitud,
+        CancellationToken cancelacion = default)
+    {
+        LlamadasCrearEmpresa++;
+        UltimaSolicitudEmpresa = solicitud;
         return Task.FromResult(SiguienteResultado);
     }
 }

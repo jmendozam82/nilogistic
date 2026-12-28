@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FluentValidation;
 using Nilogistic.DTO.Solicitudes;
 using Nilogistic.Utility.Correo;
@@ -11,13 +10,6 @@ namespace Nilogistic.BLL.Solicitudes;
 public sealed class ValidadorCrearSolicitudProfesional : AbstractValidator<CrearSolicitudProfesionalRequest>
 {
     private const int LongitudMaximaNombre = 120;
-    private const int LongitudMaximaTelefono = 30;
-    private const int LongitudMaximaUrl = 500;
-    private const int LongitudMaximaMensaje = 500;
-
-    private static readonly Regex PatronTelefono = new(
-        @"^\+[0-9][0-9\s\-()]{6,28}$",
-        RegexOptions.CultureInvariant);
 
     public ValidadorCrearSolicitudProfesional()
     {
@@ -26,7 +18,7 @@ public sealed class ValidadorCrearSolicitudProfesional : AbstractValidator<Crear
             .WithMessage("Ingresa tus nombres.")
             .Must(v => v is null || v.Trim().Length <= LongitudMaximaNombre)
             .WithMessage($"Los nombres no pueden superar {LongitudMaximaNombre} caracteres.")
-            .Must(SinCaracteresDeControlLineaSimple)
+            .Must(ReglasComunesSolicitud.SinCaracteresDeControlLineaSimple)
             .WithMessage("Los nombres contienen caracteres no permitidos.");
 
         RuleFor(x => x.Apellidos)
@@ -34,7 +26,7 @@ public sealed class ValidadorCrearSolicitudProfesional : AbstractValidator<Crear
             .WithMessage("Ingresa tus apellidos.")
             .Must(v => v is null || v.Trim().Length <= LongitudMaximaNombre)
             .WithMessage($"Los apellidos no pueden superar {LongitudMaximaNombre} caracteres.")
-            .Must(SinCaracteresDeControlLineaSimple)
+            .Must(ReglasComunesSolicitud.SinCaracteresDeControlLineaSimple)
             .WithMessage("Los apellidos contienen caracteres no permitidos.");
 
         RuleFor(x => x.Correo)
@@ -46,7 +38,7 @@ public sealed class ValidadorCrearSolicitudProfesional : AbstractValidator<Crear
         RuleFor(x => x.Telefono)
             .Must(v => !string.IsNullOrWhiteSpace(v))
             .WithMessage("Ingresa tu teléfono con código de país.")
-            .Must(EsTelefonoInternacionalValido)
+            .Must(ReglasComunesSolicitud.EsTelefonoInternacionalValido)
             .WithMessage("Incluye el código de país (por ejemplo, +505 8888 8888) con entre 7 y 30 caracteres.");
 
         RuleFor(x => x.DepartamentoId)
@@ -67,36 +59,16 @@ public sealed class ValidadorCrearSolicitudProfesional : AbstractValidator<Crear
             .WithMessage("Selecciona un rango de experiencia válido.");
 
         RuleFor(x => x.LinkedinUrl)
-            .Must(v => v!.Trim().Length <= LongitudMaximaUrl)
-            .WithMessage($"El enlace de LinkedIn no puede superar {LongitudMaximaUrl} caracteres.")
+            .Must(v => v!.Trim().Length <= ReglasComunesSolicitud.LongitudMaximaUrl)
+            .WithMessage($"El enlace de LinkedIn no puede superar {ReglasComunesSolicitud.LongitudMaximaUrl} caracteres.")
             .Must(EsUrlLinkedInValida)
             .WithMessage("Escribe un enlace válido de LinkedIn que comience con https://linkedin.com/...")
             .When(x => !string.IsNullOrWhiteSpace(x.LinkedinUrl));
 
         RuleFor(x => x.Mensaje)
-            .Must(v => v!.Trim().Length <= LongitudMaximaMensaje)
-            .WithMessage($"El mensaje no puede superar los {LongitudMaximaMensaje} caracteres.")
+            .Must(v => v!.Trim().Length <= ReglasComunesSolicitud.LongitudMaximaMensaje)
+            .WithMessage($"El mensaje no puede superar los {ReglasComunesSolicitud.LongitudMaximaMensaje} caracteres.")
             .When(x => !string.IsNullOrWhiteSpace(x.Mensaje));
-    }
-
-    private static bool SinCaracteresDeControlLineaSimple(string? valor) =>
-        valor is null || !valor.Any(char.IsControl);
-
-    private static bool EsTelefonoInternacionalValido(string? valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            return true;
-        }
-
-        var limpio = valor.Trim();
-        if (limpio.Length < 7 || limpio.Length > LongitudMaximaTelefono || !PatronTelefono.IsMatch(limpio))
-        {
-            return false;
-        }
-
-        var digitos = limpio.Count(char.IsDigit);
-        return digitos >= 7;
     }
 
     private static bool EsUrlLinkedInValida(string? valor)

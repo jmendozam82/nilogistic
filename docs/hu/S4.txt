@@ -41,3 +41,10 @@ HU-025 E4
 HU-025 E5
 HU-025 E6
 # HU-025 E1: envio valido de Profesional crea solicitud Pendiente, registra consentimiento legal y auditoria solicitud_enviada, y encola solicitud_recibida y nueva_solicitud. E2: campos vacios, correo o telefono invalidos devuelven errores especificos por campo en cliente y servidor sin persistir. E3: sin aceptacion legal vigente o con version obsoleta rechaza explicando el motivo. E4: token anti-bot invalido (400) o sexta solicitud/hora por IP (429) rechaza antes de ejecutar la accion. E5: etiquetas HTML o scripts en campos de texto se almacenan y muestran codificados sin ejecutarse. E6: envios repetidos con el mismo correo en R1 crean nuevas solicitudes pendientes sin bloqueo por duplicado.
+# HU-026: solicitud de alta de Cliente-Empresa (ficha v1.0 aprobada, SUP-1 a SUP-7).
+HU-026 E1
+HU-026 E2
+HU-026 E3
+HU-026 E4
+HU-026 E5
+# HU-026 E1: envio valido de Empresa crea solicitud Pendiente con tipo Empresa y encola solicitud_recibida y nueva_solicitud. E2: RUC vacio, corto o con caracteres fuera de regla laxa devuelve error en campo Ruc sin persistir. E3: sitio web mal formado se rechaza en SitioWeb. E4: plan de interes opcional (vacio aceptado; si se indica, debe existir en app.planes). E5: RUC valido se persiste siempre con ruc_verificado = false para revision manual.
