@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nilogistic.DAL.Contexto;
 using Nilogistic.DAL.Interceptores;
+using Nilogistic.DAL.Repositorios;
 using Nilogistic.DAL.Repositorios.Catalogos;
 using Nilogistic.DAL.Repositorios.Solicitudes;
 using Nilogistic.DAL.Tests.Infraestructura;
@@ -42,21 +43,19 @@ public class SolicitudesAltaBaseDatosTests(PostgresFixture bd)
         PostgresFixture bd,
         string nombreBd)
     {
-        var terminosId = Guid.NewGuid();
-        var privacidadId = Guid.NewGuid();
-        await bd.EjecutarComoAdminAsync($"""
-            insert into app.documentos_legales (id, tipo, version, contenido_html, vigente_desde_utc, provisional)
-            values
-              ('{terminosId}', 'terminos', 1, '<p>Terminos de prueba</p>', now(), true),
-              ('{privacidadId}', 'privacidad', 1, '<p>Privacidad de prueba</p>', now(), true);
-            """, nombreBd);
-
         await using var contexto = CrearContextoApp(bd.CadenaApp(nombreBd));
+        var documentos = new RepositorioDocumentosLegales(contexto);
+        var terminos = await documentos.ObtenerVigenteAsync(TiposDocumentoLegal.Terminos);
+        var privacidad = await documentos.ObtenerVigenteAsync(TiposDocumentoLegal.Privacidad);
+
+        terminos.Should().NotBeNull("la migracion provisional HU-044 debe haber publicado terminos");
+        privacidad.Should().NotBeNull("la migracion provisional HU-044 debe haber publicado privacidad");
+
         var catalogos = new RepositorioCatalogos(contexto);
         var areas = await catalogos.ListarValoresActivosAsync(ClavesCatalogo.AreasLogisticas);
         var ubicaciones = await catalogos.ListarValoresActivosAsync(ClavesCatalogo.Ubicaciones);
 
-        return (areas[0].Id, ubicaciones[0].Id, terminosId, privacidadId);
+        return (areas[0].Id, ubicaciones[0].Id, terminos!.Id, privacidad!.Id);
     }
 
     [Fact]
