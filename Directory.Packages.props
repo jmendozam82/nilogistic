@@ -47,5 +47,8 @@
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
     <!-- Saneamiento de HTML legal (HU-044 Pase B; SUP-3). Fijado en 9.2.1039 (CVE-2026-25543). -->
     <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
+    <!-- Validacion de entrada en BLL (HU-025 SUP-2; stack oficial Fase 5 A). -->
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
   </ItemGroup>
 </Project>

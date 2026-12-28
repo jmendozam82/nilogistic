@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "Solicitud recibida";
+    ViewData["MetaTitulo"] = "Solicitud de alta recibida · Nilogistic";
+    ViewData["MetaDescripcion"] = "Confirmación de recepción de tu solicitud de alta en Nilogistic.";
+    var recibida = ViewData["SolicitudRecibida"] as bool? == true;
+    var tipo = ViewData["TipoSolicitud"] as string ?? "Profesional";
+}
+<section class="nl-band" aria-labelledby="titulo-gracias-alta">
+    <div class="container">
+        <div class="container-narrow">
+            <p class="nl-eyebrow">Solicitud de alta</p>
+            <h1 id="titulo-gracias-alta">
+                @(recibida ? "Recibimos tu solicitud de alta" : "Estado de solicitud de alta")
+            </h1>
+
+            @if (recibida)
+            {
+                <div id="solicitud-alta-confirmada"
+                     data-tipo-solicitud="@tipo"
+                     class="alert alert-success mt-4 mb-4"
+                     role="status">
+                    <h2 class="h5 mb-2">Tu registro quedó pendiente de revisión</h2>
+                    <p class="mb-0">
+                        Enviamos un correo de confirmación a tu dirección con los siguientes pasos. El equipo de
+                        Administración revisará tu información y te notificará por correo cuando tu acceso esté listo.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <p class="nl-lead mt-3 mb-4">
+                    Si aún no has enviado tu solicitud, puedes iniciar el proceso desde el formulario público.
+                </p>
+            }
+
+            <div class="d-flex flex-wrap gap-3 mt-4">
+                <a class="btn btn-primary" href="/">Volver al inicio</a>
+                @if (!recibida)
+                {
+                    <a class="btn btn-outline-primary" href="/solicitar-alta/profesional">Ir al formulario de Profesional</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (recibida)
+{
+    @section Scripts {
+        <script src="~/js/solicitud-gracias.js" asp-append-version="true"></script>
+    }
+}

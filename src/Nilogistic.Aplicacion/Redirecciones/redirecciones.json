@@ -98,16 +98,14 @@
     {
       "origen": "/unete",
       "destino": "/solicitar-alta",
-      "estado": "pendiente",
-      "hu": "HU-025",
+      "estado": "disponible",
       "conservarConsulta": [],
       "nota": "Formulario de union del sitio actual"
     },
     {
       "origen": "/registro-de-estudiante",
       "destino": "/solicitar-alta",
-      "estado": "pendiente",
-      "hu": "HU-025",
+      "estado": "disponible",
       "conservarConsulta": [],
       "nota": "Registro; la cuenta se crea por solicitud de alta"
     },
