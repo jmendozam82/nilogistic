@@ -152,7 +152,12 @@ public class BorradoresControllerTests
             bool abrirDemoParaCsrf = true)
     {
         var cookies = new Dictionary<string, string>(StringComparer.Ordinal);
-        var cliente = fabrica.ClienteHttps();
+        var cliente = fabrica.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = false
+        });
 
         var getLogin = await cliente.GetAsync(RutaLogin);
         getLogin.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -262,7 +267,7 @@ public class BorradoresControllerTests
         await using var fabrica = Fabrica(auth, repo: repo);
 
         var (cliente, tokenCsrf, cookies) = await AutenticarYObtenerTokenDemoAsync(
-            fabrica, auth, usuarioId, NombresRol.Gerente, duracion: TimeSpan.FromSeconds(1));
+            fabrica, auth, usuarioId, NombresRol.Gerente, duracion: TimeSpan.FromSeconds(2));
 
         using var putAntes = CrearPutConCsrf(RutaApiPost, tokenCsrf, new
         {
@@ -272,7 +277,7 @@ public class BorradoresControllerTests
         });
         (await cliente.SendAsync(putAntes)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await Task.Delay(1250);
+        await Task.Delay(2200);
 
         using var putExpirado = CrearPutConCsrf(RutaApiPost, tokenCsrf, new
         {
