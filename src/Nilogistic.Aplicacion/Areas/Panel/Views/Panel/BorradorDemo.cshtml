@@ -1,0 +1,88 @@
+@using System.Security.Claims
+@using Nilogistic.Aplicacion.Models.Panel
+@using Nilogistic.Utility.Borradores
+@model BorradorDemoViewModel
+@{
+    ViewData["Title"] = "Borrador automático (demo)";
+    ViewData["Provisional"] = true;
+    var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonimo";
+    var borradorModelo = new BorradorAutomaticoViewModel
+    {
+        ClaveFormulario = ClavesFormularioBorrador.DemoBorrador,
+        EntidadId = Model.EntidadId,
+        VersionActual = Model.VersionActual,
+        UsuarioIdentificador = usuarioId,
+        RutaRetorno = Context.Request.Path + Context.Request.QueryString
+    };
+}
+
+<header class="mb-4">
+    <p class="nl-eyebrow">Fundación técnica HU-071</p>
+    <h1>Guardado automático de borradores</h1>
+    <p class="text-secondary mb-0">
+        Pantalla provisional para validar en navegador guardado tras pausa (3 s), respaldo cada 30 s,
+        recuperación tras expirar la sesión, detección de conflicto (<a href="/admin/borrador-demo?versionActual=v2">simular versión v2</a>) y límite de 1 MB.
+    </p>
+</header>
+
+@if (Model.GuardadoDefinitivo)
+{
+    <div class="alert alert-success mb-4" role="status">
+        Guardado definitivo completado; el borrador automático asociado quedó descartado.
+    </div>
+}
+
+<form method="post"
+      action="/admin/borrador-demo"
+      data-borrador-formulario="true"
+      class="row g-4"
+      novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="VersionActual" value="@Model.VersionActual" />
+    <input type="hidden" name="EntidadId" value="@(Model.EntidadId?.ToString() ?? string.Empty)" />
+
+    <div class="col-12">
+        <partial name="_BorradorAutomatico" model="borradorModelo" />
+    </div>
+
+    <div class="col-12 col-lg-8">
+        <label for="borrador-titulo" class="form-label">Título</label>
+        <input id="borrador-titulo"
+               name="Titulo"
+               type="text"
+               class="form-control"
+               value="@Model.Titulo"
+               data-borrador-campo="titulo"
+               data-borrador-etiqueta="Título" />
+    </div>
+
+    <div class="col-12 col-lg-8">
+        <label for="borrador-resumen" class="form-label">Resumen</label>
+        <textarea id="borrador-resumen"
+                  name="Resumen"
+                  rows="3"
+                  class="form-control"
+                  data-borrador-campo="resumen"
+                  data-borrador-etiqueta="Resumen">@Model.Resumen</textarea>
+    </div>
+
+    <div class="col-12 col-lg-8">
+        <label for="borrador-contenido" class="form-label">Contenido</label>
+        <textarea id="borrador-contenido"
+                  name="Contenido"
+                  rows="8"
+                  class="form-control"
+                  data-borrador-campo="contenido"
+                  data-borrador-etiqueta="Contenido">@Model.Contenido</textarea>
+    </div>
+
+    <div class="col-12 d-flex flex-wrap gap-3">
+        <button type="submit" class="btn btn-primary">
+            Guardar definitivamente
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/borrador-automatico.js" defer></script>
+}

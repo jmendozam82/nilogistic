@@ -4,10 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Nilogistic.DAL.Contexto;
 using Nilogistic.DAL.Interceptores;
 using Nilogistic.DAL.Interfaces;
+using Nilogistic.DAL.Interfaces.Borradores;
 using Nilogistic.DAL.Interfaces.Catalogos;
 using Nilogistic.DAL.Interfaces.Identidad;
 using Nilogistic.DAL.Interfaces.Solicitudes;
 using Nilogistic.DAL.Repositorios;
+using Nilogistic.DAL.Repositorios.Borradores;
 using Nilogistic.DAL.Repositorios.Catalogos;
 using Nilogistic.DAL.Repositorios.Identidad;
 using Nilogistic.DAL.Repositorios.Solicitudes;
@@ -66,6 +68,7 @@ public static class PersistenciaExtensions
         servicios.AddScoped<IRepositorioRemitentesCorreo, RepositorioRemitentesCorreo>();
         servicios.AddScoped<IRepositorioCatalogos, RepositorioCatalogos>();
         servicios.AddScoped<IRepositorioSolicitudesAlta, RepositorioSolicitudesAlta>();
+        servicios.AddScoped<IRepositorioBorradores, RepositorioBorradores>();
 
         // Identidad (HU-014 A3, SUP-1): repositorio, hasher de contrasenas y almacen de Identity.
         // El almacen se registra una sola vez y sirve a sus cuatro interfaces de Identity.

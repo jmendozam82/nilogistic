@@ -111,6 +111,10 @@ public static class Dependencias
         servicios.AddValidatorsFromAssemblyContaining<ValidadorCrearSolicitudProfesional>();
         servicios.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         servicios.AddScoped<IServicioSolicitudesAlta, ServicioSolicitudesAlta>();
+
+        // Borradores automaticos de formularios largos (HU-071 / FT-119) y limpieza diaria (DB-1).
+        servicios.AddScoped<IServicioBorradores, ServicioBorradores>();
+        servicios.AddScoped<ITareaProgramada, TareaLimpiarBorradores>();
         return servicios;
     }
 }

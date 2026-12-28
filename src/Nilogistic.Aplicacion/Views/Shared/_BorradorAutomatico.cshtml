@@ -1,0 +1,64 @@
+@using Nilogistic.Aplicacion.Areas.Cuenta.Controllers
+@model Nilogistic.Aplicacion.Models.Panel.BorradorAutomaticoViewModel
+@{
+    var entidadTexto = Model.EntidadId?.ToString() ?? string.Empty;
+    var rutaRetorno = string.IsNullOrWhiteSpace(Model.RutaRetorno)
+        ? Context.Request.Path + Context.Request.QueryString
+        : Model.RutaRetorno;
+}
+
+<div id="nl-borrador-controles"
+     class="nl-borrador mb-4"
+     data-borrador-raiz="true"
+     data-clave="@Model.ClaveFormulario"
+     data-entidad-id="@entidadTexto"
+     data-version-actual="@(Model.VersionActual ?? string.Empty)"
+     data-usuario="@Model.UsuarioIdentificador"
+     data-ruta-login="@AccesoController.Ruta"
+     data-ruta-retorno="@rutaRetorno"
+     data-debounce-ms="@Model.DebounceMilisegundos"
+     data-intervalo-maximo-ms="@Model.IntervaloMaximoMilisegundos">
+
+    <p id="nl-borrador-estado"
+       class="nl-borrador__estado mb-2"
+       role="status"
+       aria-live="polite"
+       aria-atomic="true">
+        Guardado automático activo.
+    </p>
+
+    <div id="nl-borrador-recuperacion" class="alert alert-warning mb-3" role="alert" hidden>
+        <p id="nl-borrador-recuperacion-titulo" class="fw-semibold mb-2">
+            Tienes un borrador guardado disponible para recuperar.
+        </p>
+        <p id="nl-borrador-conflicto-texto" class="mb-2" hidden>
+            <strong>Conflicto detectado:</strong> otro editor guardó una versión más reciente mientras este borrador estaba pendiente. Compara los cambios antes de continuar.
+        </p>
+        <dl id="nl-borrador-comparacion" class="nl-borrador__comparacion mb-3" hidden></dl>
+        <div class="d-flex flex-wrap gap-2">
+            <button id="nl-borrador-btn-aplicar" type="button" class="btn btn-primary btn-sm">
+                Recuperar borrador
+            </button>
+            <button id="nl-borrador-btn-descartar" type="button" class="btn btn-outline-primary btn-sm">
+                Descartar borrador
+            </button>
+        </div>
+    </div>
+
+    <div id="nl-borrador-sesion" class="alert alert-warning mb-3" role="alert" hidden>
+        <p class="mb-2">
+            Tu sesión expiró. Conservamos tus cambios en este navegador para que no pierdas el trabajo.
+        </p>
+        <a id="nl-borrador-enlace-login"
+           class="btn btn-primary btn-sm"
+           href="@(AccesoController.Ruta)?retorno=@Uri.EscapeDataString(rutaRetorno)">
+            Iniciar sesión y recuperar borrador
+        </a>
+    </div>
+
+    <div id="nl-borrador-tamano" class="alert alert-danger mb-3" role="alert" hidden>
+        <p id="nl-borrador-tamano-texto" class="mb-0">
+            El borrador supera el límite de 1 MB y no puede guardarse automáticamente. Guarda el formulario de forma definitiva.
+        </p>
+    </div>
+</div>

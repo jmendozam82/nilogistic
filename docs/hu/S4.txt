@@ -48,3 +48,11 @@ HU-026 E3
 HU-026 E4
 HU-026 E5
 # HU-026 E1: envio valido de Empresa crea solicitud Pendiente con tipo Empresa y encola solicitud_recibida y nueva_solicitud. E2: RUC vacio, corto o con caracteres fuera de regla laxa devuelve error en campo Ruc sin persistir. E3: sitio web mal formado se rechaza en SitioWeb. E4: plan de interes opcional (vacio aceptado; si se indica, debe existir en app.planes). E5: RUC valido se persiste siempre con ruc_verificado = false para revision manual.
+# HU-071: guardado automatico de borradores (ficha v1.0 aprobada, SUP-1 a SUP-7).
+HU-071 E1
+HU-071 E2
+HU-071 E3
+HU-071 E4
+HU-071 E5
+HU-071 E6
+# HU-071 E1: autoguardado de formularios largos persiste en app.borradores sin auditar y anuncia "Borrador guardado" con aria-live. E2: al expirar sesion responde 401 conservando respaldo local y al reautenticar recupera borrador en retorno. E3: versionActual distinta de version_base avisa conflicto y permite comparar cambios. E4: aislamiento estricto por usuario_id autenticado. E5: descarte y tarea diaria limpiar_borradores eliminan mediante funciones SECURITY DEFINER (DB-1) sin DELETE directo. E6: contenido > 1 MB se rechaza pidiendo guardado definitivo.
